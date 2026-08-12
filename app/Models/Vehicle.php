@@ -214,21 +214,32 @@ class Vehicle extends Model implements HasMedia
             ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
     }
 
+    /**
+     * Las conversiones se generan en la misma petición de subida y no en cola.
+     *
+     * Filament sube las fotos de a una, así que son tres reescalados por
+     * petición: alcanza de sobra. En cola exigiría un worker corriendo en el
+     * servidor, y sin él las miniaturas no se generarían nunca y el catálogo
+     * terminaría cargando los originales de varios megas en el celular.
+     */
     public function registerMediaConversions(?Media $media = null): void
     {
         $this->addMediaConversion('thumb')
             ->fit(Fit::Crop, 400, 300)
             ->format('webp')
+            ->nonQueued()
             ->performOnCollections('gallery');
 
         $this->addMediaConversion('card')
             ->fit(Fit::Crop, 600, 450)
             ->format('webp')
+            ->nonQueued()
             ->performOnCollections('gallery');
 
         $this->addMediaConversion('full')
             ->fit(Fit::Contain, 1600, 1200)
             ->format('webp')
+            ->nonQueued()
             ->performOnCollections('gallery');
     }
 

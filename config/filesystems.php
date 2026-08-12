@@ -56,6 +56,23 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+
+            /*
+             * Las fotos del catálogo tienen que ser legibles por cualquiera:
+             * las sirve el navegador y las lee Google.
+             *
+             * El adaptador de Flysystem SIEMPRE manda cabecera ACL, no hay
+             * forma de omitirla por configuración. Por eso el bucket necesita
+             * tener las ACL habilitadas (en AWS: Object Ownership en "Bucket
+             * owner preferred"). Con la opción por defecto desde 2023, "Bucket
+             * owner enforced", toda subida falla con AccessControlListNotSupported.
+             *
+             * Si el bucket rechaza las ACL y prefieres gobernar el acceso con
+             * una política de bucket, cambia AWS_VISIBILITY a "private" y sirve
+             * las imágenes por AWS_URL detrás de un CDN.
+             */
+            'visibility' => env('AWS_VISIBILITY', 'public'),
+
             'throw' => false,
             'report' => false,
         ],

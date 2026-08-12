@@ -98,6 +98,25 @@ El seeder crea el usuario `admin@plussautos.cl` con contraseña `password`. **C�
 
 **Los campos del cotizador no llevan `required` de HTML.** Los pasos inactivos están ocultos y el navegador no puede enfocar un campo invisible para mostrar su error, así que el envío quedaría bloqueado sin explicación. La validación vive en el servidor y Alpine solo evita avanzar con el paso a medias.
 
+## Fotos de los vehículos
+
+En desarrollo van al disco local (`MEDIA_DISK=public`). **En producción tienen que ir a S3**, porque el despliegue usa releases: con disco local las fotos quedan dentro del release y el siguiente despliegue las deja huérfanas.
+
+Variables en el `.env` de producción:
+
+```
+MEDIA_DISK=s3
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+AWS_DEFAULT_REGION=sa-east-1
+AWS_BUCKET=...
+AWS_VISIBILITY=public
+```
+
+**El bucket necesita las ACL habilitadas.** En AWS eso es *Object Ownership → Bucket owner preferred*. El valor por defecto desde 2023 es *Bucket owner enforced*, que rechaza cualquier subida con ACL, y el adaptador de Flysystem siempre la envía: no hay forma de omitirla por configuración. Si prefieres gobernar el acceso con una política de bucket, pon `AWS_VISIBILITY=private` y sirve las imágenes por `AWS_URL` detrás de un CDN.
+
+Las conversiones (miniatura, card y grande, todas en WebP) se generan **en la misma petición de subida**, no en cola. Filament sube las fotos de a una, así que son tres reescalados por petición. Si algún día el servidor tiene un worker corriendo, se puede volver a `->queued()` en `Vehicle::registerMediaConversions()`.
+
 ## Pendientes antes de producción
 
 - Reemplazar los datos de contacto de ejemplo desde el panel, en Configuración.

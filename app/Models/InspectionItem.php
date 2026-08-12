@@ -63,14 +63,18 @@ class InspectionItem extends Model implements HasMedia
 
     public function registerMediaConversions(?Media $media = null): void
     {
+        // Sin cola, igual que la galería del vehículo: no hay worker en el
+        // servidor y sin conversiones el sitio cargaría los originales.
         $this->addMediaConversion('detail')
             ->fit(Fit::Contain, 1200, 1200)
             ->format('webp')
+            ->nonQueued()
             ->performOnCollections('evidence');
 
         $this->addMediaConversion('thumb')
             ->fit(Fit::Crop, 320, 240)
             ->format('webp')
+            ->nonQueued()
             ->performOnCollections('evidence');
     }
 
