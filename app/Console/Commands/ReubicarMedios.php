@@ -6,7 +6,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Spatie\MediaLibrary\Support\PathGenerator\PathGenerator;
+use Spatie\MediaLibrary\Support\PathGenerator\PathGeneratorFactory;
 
 /**
  * Traslada los archivos ya subidos a la estructura de carpetas vigente.
@@ -27,7 +27,7 @@ class ReubicarMedios extends Command
 
     protected $description = 'Mueve los archivos de medios a la estructura de carpetas actual';
 
-    public function handle(PathGenerator $generador): int
+    public function handle(): int
     {
         $copiados = 0;
         $yaEstaban = 0;
@@ -35,7 +35,9 @@ class ReubicarMedios extends Command
         $porBorrar = [];
 
         foreach (Media::query()->orderBy('id')->get() as $media) {
-            $destino = rtrim($generador->getPath($media), '/');
+            // La fábrica es la que sabe qué generador corresponde a cada
+            // modelo; la interfaz no está ligada en el contenedor.
+            $destino = rtrim(PathGeneratorFactory::create($media)->getPath($media), '/');
             $origen = (string) $media->getKey();
 
             if ($origen === $destino) {
