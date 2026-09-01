@@ -9,81 +9,103 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Support\PathGenerator\PathGeneratorFactory;
 
 /**
- * Traslada los archivos ya subidos a la estructura de carpetas vigente.
+ * Deja todos los medios en el disco y la estructura de carpetas vigentes.
  *
- * Es de un solo uso, pero queda como comando y no como script suelto porque
- * cambiar el generador de rutas obliga a correrlo: el generador decide tanto
- * dónde se escribe como dónde se lee, así que un archivo que quede en la ruta
- * vieja deja de encontrarse.
+ * Hace falta cada vez que cambia el generador de rutas o el disco de medios:
+ * el generador decide tanto dónde se escribe como dónde se lee, así que un
+ * archivo que quede en la ruta o el disco anterior deja de encontrarse.
  *
- * Trabaja en dos fases a propósito. Sin --borrar solo copia y verifica, de modo
- * que si algo sale mal los archivos originales siguen en su lugar y el sitio
- * nunca queda sin fotos.
+ * Trabaja en dos fases a propósito. Sin --borrar solo copia, verifica y
+ * actualiza la base; si algo sale mal, los archivos anteriores siguen en su
+ * lugar y el sitio nunca queda sin fotos.
  */
 class ReubicarMedios extends Command
 {
     protected $signature = 'medios:reubicar
+                            {--disco= : Disco de destino. Por defecto, el configurado en media-library}
                             {--borrar : Elimina la ubicación anterior, solo después de verificar la copia}';
 
-    protected $description = 'Mueve los archivos de medios a la estructura de carpetas actual';
+    protected $description = 'Mueve los medios al disco y las carpetas actuales';
 
     public function handle(): int
     {
-        $copiados = 0;
+        $destinoDisco = $this->option('disco') ?: config('media-library.disk_name');
+
+        if (! config("filesystems.disks.{$destinoDisco}")) {
+            $this->error("El disco «{$destinoDisco}» no existe.");
+
+            return self::FAILURE;
+        }
+
+        $this->info("Destino: disco «{$destinoDisco}»");
+
+        $movidos = 0;
         $yaEstaban = 0;
         $fallos = 0;
         $porBorrar = [];
 
         foreach (Media::query()->orderBy('id')->get() as $media) {
-            // La fábrica es la que sabe qué generador corresponde a cada
-            // modelo; la interfaz no está ligada en el contenedor.
-            $destino = rtrim(PathGeneratorFactory::create($media)->getPath($media), '/');
-            $origen = (string) $media->getKey();
+            // La fábrica es la que sabe qué generador corresponde a cada modelo;
+            // la interfaz no está ligada en el contenedor.
+            $destinoRuta = rtrim(PathGeneratorFactory::create($media)->getPath($media), '/');
+            $origenRuta = (string) $media->getKey();
+            $origenDisco = $media->disk;
 
-            if ($origen === $destino) {
-                $yaEstaban++;
+            $origen = Storage::disk($origenDisco);
+            $destino = Storage::disk($destinoDisco);
+
+            // El archivo puede estar en la ruta antigua o en la nueva, según si
+            // ya pasó por una corrida anterior.
+            $base = collect([$origenRuta, $destinoRuta])
+                ->first(fn (string $ruta) => $origen->files($ruta) !== []);
+
+            if ($base === null) {
+                $this->warn("  media {$media->id}: sin archivos en «{$origenRuta}» ni «{$destinoRuta}»");
+                $fallos++;
 
                 continue;
             }
 
-            $disco = Storage::disk($media->disk);
-            $archivos = $disco->allFiles($origen);
-
-            if ($archivos === []) {
-                $this->warn("  media {$media->id}: no hay archivos en «{$origen}»");
-                $fallos++;
+            if ($origenDisco === $destinoDisco && $base === $destinoRuta) {
+                $yaEstaban++;
 
                 continue;
             }
 
             $okDeEste = true;
 
-            foreach ($archivos as $archivo) {
-                $relativo = ltrim(Str::after($archivo, $origen), '/');
-                $nuevo = "{$destino}/{$relativo}";
+            foreach ($origen->allFiles($base) as $archivo) {
+                $relativo = ltrim(Str::after($archivo, $base), '/');
+                $nuevo = "{$destinoRuta}/{$relativo}";
 
-                if ($disco->exists($nuevo)) {
+                if ($destino->exists($nuevo)) {
                     continue;
                 }
 
-                $disco->put($nuevo, $disco->get($archivo));
+                $destino->put($nuevo, $origen->get($archivo));
 
-                if (! $disco->exists($nuevo)) {
+                if (! $destino->exists($nuevo)) {
                     $this->error("  media {$media->id}: no se pudo copiar «{$archivo}»");
                     $okDeEste = false;
                     $fallos++;
                 }
             }
 
-            if ($okDeEste) {
-                $copiados++;
-                $porBorrar[] = [$media->disk, $origen];
-                $this->line("  media {$media->id}: {$origen} → {$destino}");
+            if (! $okDeEste) {
+                continue;
             }
+
+            $media->disk = $destinoDisco;
+            $media->conversions_disk = $destinoDisco;
+            $media->saveQuietly();
+
+            $porBorrar[] = [$origenDisco, $base, $destinoDisco, $destinoRuta];
+            $movidos++;
+            $this->line("  media {$media->id}: {$origenDisco}:{$base} → {$destinoDisco}:{$destinoRuta}");
         }
 
         $this->newLine();
-        $this->info("Copiados: {$copiados} · ya estaban: {$yaEstaban} · fallos: {$fallos}");
+        $this->info("Movidos: {$movidos} · ya estaban: {$yaEstaban} · fallos: {$fallos}");
 
         if (! $this->option('borrar')) {
             $this->comment('Nada se borró. Verifica el sitio y vuelve a correr con --borrar.');
@@ -97,8 +119,13 @@ class ReubicarMedios extends Command
             return self::FAILURE;
         }
 
-        foreach ($porBorrar as [$disco, $carpeta]) {
-            Storage::disk($disco)->deleteDirectory($carpeta);
+        foreach ($porBorrar as [$disco, $ruta, $discoDestino, $rutaDestino]) {
+            // Nunca borrar lo que se acaba de escribir.
+            if ($disco === $discoDestino && $ruta === $rutaDestino) {
+                continue;
+            }
+
+            Storage::disk($disco)->deleteDirectory($ruta);
         }
 
         $this->info('Ubicaciones anteriores eliminadas: '.count($porBorrar));
