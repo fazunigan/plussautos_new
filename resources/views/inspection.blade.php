@@ -141,7 +141,7 @@
                 <div class="rounded-[16px] border border-border p-6">
                     <h2 class="text-lg font-semibold">Pide la revisión</h2>
                     <p class="mt-1.5 text-sm text-ink-muted">
-                        Te confirmamos el valor y coordinamos la visita.
+                        Al enviar se abre WhatsApp con tu solicitud lista. Te confirmamos el valor y coordinamos la visita.
                     </p>
 
                     <form method="POST" action="{{ route('inspection.store') }}" class="mt-6 space-y-4">
@@ -179,7 +179,7 @@
 
                         <x-form.textarea name="message" id="rev-message" label="Algo que quieras contarnos" optional :rows="3" />
 
-                        <x-btn type="submit" block class="px-4 py-3.5">Pedir la revisión</x-btn>
+                        <x-btn type="submit" block class="px-4 py-3.5">Enviar por WhatsApp</x-btn>
 
                         <p class="text-xs leading-relaxed text-ink-muted">
                             Usamos tus datos solo para coordinar esta revisión. Puedes leer cómo los

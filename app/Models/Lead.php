@@ -63,6 +63,64 @@ class Lead extends Model
             ->implode(' ') ?: null;
     }
 
+    /**
+     * Mensaje que el cliente envía por WhatsApp al terminar el formulario.
+     *
+     * El lead igual queda guardado en el panel: WhatsApp es el canal por el que
+     * la conversación arranca de inmediato, no el registro. Si el cliente
+     * cancela el envío, el dato no se pierde.
+     */
+    public function whatsappMessage(): string
+    {
+        $lineas = [$this->encabezadoWhatsapp(), ''];
+
+        $auto = collect([$this->t_brand, $this->t_model, $this->t_version, $this->t_year])
+            ->filter()->implode(' ');
+
+        foreach ([
+            'Auto' => $auto ?: null,
+            'Kilometraje' => $this->t_mileage_km
+                ? number_format($this->t_mileage_km, 0, ',', '.').' km'
+                : null,
+            'Estado' => $this->t_condition?->label(),
+            'Comuna' => $this->t_comuna,
+            'Patente' => $this->t_plate,
+            'Publicación' => $this->t_listing_url,
+        ] as $etiqueta => $valor) {
+            if ($valor) {
+                $lineas[] = "{$etiqueta}: {$valor}";
+            }
+        }
+
+        $lineas[] = '';
+        $lineas[] = "Mis datos: {$this->name} · {$this->phone}";
+
+        if ($this->email) {
+            $lineas[] = $this->email;
+        }
+
+        if ($this->message) {
+            $lineas[] = '';
+            $lineas[] = $this->message;
+        }
+
+        return implode(PHP_EOL, $lineas);
+    }
+
+    private function encabezadoWhatsapp(): string
+    {
+        return match ($this->type) {
+            LeadType::Revision => 'Hola, quiero pedir una revisión precompra.',
+            LeadType::Tasacion => 'Hola, quiero cotizar mi auto.',
+            LeadType::Consulta => 'Hola, tengo una consulta.',
+        };
+    }
+
+    public function whatsappUrl(): string
+    {
+        return SiteSetting::current()->whatsappUrl($this->whatsappMessage());
+    }
+
     /** Segunda línea de la bandeja: lo que define la oferta o la visita. */
     public function appraisalDetail(): ?string
     {

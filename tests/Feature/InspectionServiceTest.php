@@ -34,16 +34,22 @@ class InspectionServiceTest extends TestCase
             ->assertOk()
             ->assertSee('Revisión precompra')
             ->assertSee('Qué revisamos')
-            ->assertSee('Pedir la revisión');
+            ->assertSee('Enviar por WhatsApp');
     }
 
     public function test_la_solicitud_crea_un_lead_de_revision(): void
     {
-        $this->post(route('inspection.store'), $this->solicitudValida())
-            ->assertRedirect(route('inspection.create'))
-            ->assertSessionHas('status');
+        $respuesta = $this->post(route('inspection.store'), $this->solicitudValida());
 
         $lead = Lead::sole();
+
+        // Se manda a WhatsApp con la solicitud ya escrita, pero recién después
+        // de guardarla: si la persona no envía el mensaje, el lead igual quedó.
+        $respuesta->assertRedirectContains('wa.me');
+        $this->assertStringContainsString(
+            rawurlencode('Hola, quiero pedir una revisión precompra.'),
+            $respuesta->headers->get('Location'),
+        );
 
         $this->assertSame(LeadType::Revision, $lead->type);
         $this->assertSame(LeadStatus::Nuevo, $lead->status);
@@ -90,5 +96,18 @@ class InspectionServiceTest extends TestCase
                 ->assertOk()
                 ->assertSee(route('inspection.create'), escape: false);
         }
+    }
+
+    public function test_el_mensaje_de_whatsapp_lleva_los_datos_del_auto(): void
+    {
+        $this->post(route('inspection.store'), $this->solicitudValida());
+
+        $mensaje = Lead::sole()->whatsappMessage();
+
+        $this->assertStringContainsString('revisión precompra', $mensaje);
+        $this->assertStringContainsString('Mazda CX-5 2019', $mensaje);
+        $this->assertStringContainsString('Ñuñoa', $mensaje);
+        $this->assertStringContainsString('https://www.chileautos.cl/aviso/12345', $mensaje);
+        $this->assertStringContainsString('Rodrigo Mellado', $mensaje);
     }
 }

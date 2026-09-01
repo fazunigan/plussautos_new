@@ -23,15 +23,16 @@ class InspectionServiceController extends Controller
 
     public function store(StoreInspectionRequest $request): RedirectResponse
     {
-        Lead::create([
+        $lead = Lead::create([
             ...$request->safe()->except('website'),
             'type' => LeadType::Revision,
             'status' => LeadStatus::Nuevo,
             'source' => 'revision-precompra',
         ]);
 
-        return redirect()
-            ->route('inspection.create')
-            ->with('status', 'Recibimos tu solicitud. Te escribimos para coordinar la revisión y confirmarte el valor.');
+        // El lead se guarda primero y recién después se manda a WhatsApp: si la
+        // persona no llega a enviar el mensaje, la solicitud igual quedó en el
+        // panel y se puede contactar. Al revés se perdería.
+        return redirect()->away($lead->whatsappUrl());
     }
 }
