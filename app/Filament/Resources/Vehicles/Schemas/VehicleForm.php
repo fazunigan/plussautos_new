@@ -142,7 +142,17 @@ class VehicleForm
                             ->image()
                             ->imageEditor()
                             ->maxFiles(40)
-                            ->helperText('La primera foto es la portada. Se pueden arrastrar para reordenar.')
+                            // El navegador reduce la foto ANTES de subirla. Una foto
+                            // de celular de 4 MB queda en torno a 600 KB, la subida
+                            // desde el celular se acorta muchísimo y el bucket deja
+                            // de llenarse de originales que nadie llega a ver: el
+                            // sitio siempre muestra las conversiones en WebP.
+                            ->automaticallyResizeImagesMode('contain')
+                            ->automaticallyResizeImagesToWidth(2200)
+                            ->automaticallyResizeImagesToHeight(2200)
+                            ->imageResizeUpscale(false)
+                            ->maxSize(12 * 1024)
+                            ->helperText('La primera foto es la portada. Se pueden arrastrar para reordenar. Se reducen solas a 2200 px antes de subir.')
                             ->columnSpanFull(),
                     ]),
 

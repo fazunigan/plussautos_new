@@ -68,6 +68,12 @@ class InspectionItemsRelationManager extends RelationManager
                     ->collection('evidence')
                     ->image()
                     ->imageEditor()
+                    // Se reduce en el navegador antes de subir, igual que la galería.
+                    ->automaticallyResizeImagesMode('contain')
+                    ->automaticallyResizeImagesToWidth(1600)
+                    ->automaticallyResizeImagesToHeight(1600)
+                    ->imageResizeUpscale(false)
+                    ->maxSize(12 * 1024)
                     ->helperText('Foto de cerca y sin retoque. Una foto retocada destruye el sentido del sitio.')
                     ->visible(fn (Get $get) => $get('status') !== InspectionStatus::Ok->value),
 
