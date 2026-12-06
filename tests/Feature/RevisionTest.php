@@ -224,6 +224,22 @@ class RevisionTest extends TestCase
         $this->assertTrue($media->hasGeneratedConversion('pdf'));
     }
 
+    public function test_una_foto_rechazada_se_informa_en_vez_de_perderse(): void
+    {
+        Storage::fake(config('media-library.disk_name'));
+
+        $revision = Revision::factory()->create();
+
+        Livewire::actingAs($this->admin())
+            ->test(TakeRevision::class, ['record' => $revision->getKey()])
+            ->set('foto', UploadedFile::fake()->create('nota.pdf', 100, 'application/pdf'))
+            ->call('adjuntarFoto', null)
+            ->assertReturned('Ese archivo no es una foto.')
+            ->assertSet('foto', null);
+
+        $this->assertCount(0, $revision->fresh()->getMedia('fotos'));
+    }
+
     public function test_no_se_puede_borrar_una_foto_de_otra_revision(): void
     {
         Storage::fake(config('media-library.disk_name'));

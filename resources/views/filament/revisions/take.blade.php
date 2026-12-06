@@ -70,8 +70,10 @@
                         try {
                             tarea.reducido ??= await this.reducir(tarea.archivo);
                             await new Promise((ok, falla) => this.wire.upload('foto', tarea.reducido, ok, falla));
-                            await this.wire.adjuntarFoto(tarea.checkId);
-                            this.error = null;
+                            // Un rechazo (formato, tamaño) no se arregla
+                            // reintentando: se avisa y se sigue con la próxima.
+                            const rechazo = await this.wire.adjuntarFoto(tarea.checkId);
+                            this.error = rechazo || null;
                             this.cola.shift();
                             URL.revokeObjectURL(tarea.url);
                         } catch (e) {

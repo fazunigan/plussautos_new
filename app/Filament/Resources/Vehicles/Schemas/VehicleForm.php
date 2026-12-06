@@ -152,6 +152,9 @@ class VehicleForm
                             ->automaticallyResizeImagesToHeight(2200)
                             ->imageResizeUpscale(false)
                             ->maxSize(12 * 1024)
+                            // En grilla se ven 3 o 4 por fila en vez de una
+                            // columna de fotos gigantes.
+                            ->panelLayout('grid')
                             ->helperText('La primera foto es la portada. Se pueden arrastrar para reordenar. Se reducen solas a 2200 px antes de subir.')
                             ->columnSpanFull(),
                     ]),

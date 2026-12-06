@@ -333,9 +333,32 @@ class TakeRevision extends Page
 
     // Fotos
 
-    public function adjuntarFoto(?int $checkId = null): void
+    /**
+     * Guarda la foto que el navegador acaba de subir.
+     *
+     * Devuelve null si quedó guardada o el motivo del rechazo. La cola del
+     * navegador necesita distinguir las dos cosas: un corte de señal se
+     * reintenta, una foto rechazada no, y hay que avisarle al inspector en vez
+     * de que la foto desaparezca sin explicación.
+     */
+    public function adjuntarFoto(?int $checkId = null): ?string
     {
-        $this->validate(['foto' => ['required', 'image', 'max:15360']], [], ['foto' => 'foto']);
+        $validador = Validator::make(
+            ['foto' => $this->foto],
+            ['foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:15360']],
+            [
+                'foto.required' => 'La foto no alcanzó a llegar. Tómala de nuevo.',
+                'foto.image' => 'Ese archivo no es una foto.',
+                'foto.mimes' => 'Formato no soportado. Usa JPG o PNG.',
+                'foto.max' => 'La foto pesa más de 15 MB.',
+            ],
+        );
+
+        if ($validador->fails()) {
+            $this->foto = null;
+
+            return $validador->errors()->first('foto');
+        }
 
         $destino = $checkId ? $this->check($checkId) : $this->getRevision();
 
@@ -345,6 +368,8 @@ class TakeRevision extends Page
 
         $this->foto = null;
         $this->getRevision()->touch();
+
+        return null;
     }
 
     public function borrarFoto(int $mediaId): void
