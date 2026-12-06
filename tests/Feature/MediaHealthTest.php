@@ -7,6 +7,7 @@ use App\Models\Vehicle;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -53,5 +54,19 @@ class MediaHealthTest extends TestCase
         $evidencia->model(new InspectionItem);
 
         $this->assertSame('s3', $evidencia->getDiskName());
+    }
+
+    public function test_el_marcador_de_la_card_queda_detras_de_la_foto(): void
+    {
+        // Con "relative" y "absolute" a la vez gana "relative": el marcador
+        // ocupaba la card entera y la foto quedaba fuera de la vista.
+        $raiz = fn (string $blade) => preg_match('/<div class="([^"]*)"/', Blade::render($blade), $m) ? explode(' ', $m[1]) : [];
+
+        $card = $raiz('<x-photo-placeholder label="Fotos en camino" class="absolute inset-0 size-full" />');
+        $this->assertContains('absolute', $card);
+        $this->assertNotContains('relative', $card);
+
+        // Sin posición propia sigue siendo relative, para su malla de fondo.
+        $this->assertContains('relative', $raiz('<x-photo-placeholder class="size-full" />'));
     }
 }

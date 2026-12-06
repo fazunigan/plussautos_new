@@ -10,8 +10,15 @@
     fotos", el espacio queda ocupado por la marca sobre una malla diagonal
     tenue, de modo que el catálogo se vea intencional aunque esté incompleto.
 --}}
+{{--
+    "relative" solo si quien lo usa no pidió otra posición: la card lo pone
+    "absolute" como fondo bajo la foto, y con las dos clases gana "relative",
+    el marcador ocupa la card y empuja la foto fuera de la vista.
+--}}
+@php $posicionPropia = preg_match('/(^|\s)(absolute|fixed|sticky)(\s|$)/', (string) $attributes->get('class')); @endphp
 <div {{ $attributes->class([
-    'relative flex flex-col items-center justify-center overflow-hidden bg-surface text-center',
+    'flex flex-col items-center justify-center overflow-hidden bg-surface text-center',
+    'relative' => ! $posicionPropia,
 ]) }}>
     <div class="pointer-events-none absolute inset-0 opacity-[0.55]"
          style="background-image:
