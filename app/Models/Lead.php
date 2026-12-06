@@ -5,13 +5,15 @@ namespace App\Models;
 use App\Enums\LeadStatus;
 use App\Enums\LeadType;
 use App\Enums\VehicleCondition;
+use Database\Factories\LeadFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Lead extends Model
 {
-    /** @use HasFactory<\Database\Factories\LeadFactory> */
+    /** @use HasFactory<LeadFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -49,6 +51,12 @@ class Lead extends Model
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class);
+    }
+
+    /** @return HasOne<Revision, $this> */
+    public function revision(): HasOne
+    {
+        return $this->hasOne(Revision::class)->latestOfMany();
     }
 
     /** Resumen del auto externo (tasación o revisión), para la bandeja del panel. */

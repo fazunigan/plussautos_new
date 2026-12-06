@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Enums\BodyType;
 use App\Enums\Fuel;
 use App\Enums\Transmission;
+use App\Enums\VehicleStatus;
 use App\Models\Brand;
 use App\Models\Vehicle;
 use App\Models\VehicleModel;
 use App\Support\VehicleFilter;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 
 class VehicleController extends Controller
@@ -43,7 +45,7 @@ class VehicleController extends Controller
     {
         abort_unless($this->isPubliclyVisible($vehicle), 404);
 
-        $vehicle->load(['brand', 'vehicleModel', 'media', 'inspectionItems.media']);
+        $vehicle->load(['brand', 'vehicleModel', 'media', 'inspectionItems.media', 'publishedRevision']);
 
         $similar = Vehicle::query()
             ->listable()
@@ -67,13 +69,13 @@ class VehicleController extends Controller
      */
     private function isPubliclyVisible(Vehicle $vehicle): bool
     {
-        return in_array($vehicle->status, \App\Enums\VehicleStatus::publiclyVisible(), true)
+        return in_array($vehicle->status, VehicleStatus::publiclyVisible(), true)
             && $vehicle->published_at !== null
             && $vehicle->published_at->isPast();
     }
 
-    /** @return \Illuminate\Database\Eloquent\Collection<int, VehicleModel> */
-    private function modelsForBrand(?string $brandSlug): \Illuminate\Database\Eloquent\Collection
+    /** @return Collection<int, VehicleModel> */
+    private function modelsForBrand(?string $brandSlug): Collection
     {
         if ($brandSlug === null) {
             return VehicleModel::query()->whereRaw('1 = 0')->get();

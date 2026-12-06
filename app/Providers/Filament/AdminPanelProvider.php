@@ -57,6 +57,9 @@ class AdminPanelProvider extends PanelProvider
                 ],
             ])
 
+            // Tema propio: compila las clases de las vistas a medida del panel.
+            ->viteTheme('resources/css/filament/admin/theme.css')
+
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): string => view('filament.auth.estilos')->render(),

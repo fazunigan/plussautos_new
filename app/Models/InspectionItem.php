@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\InspectionCategory;
 use App\Enums\InspectionStatus;
+use Database\Factories\InspectionItemFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,8 +21,9 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  */
 class InspectionItem extends Model implements HasMedia
 {
-    /** @use HasFactory<\Database\Factories\InspectionItemFactory> */
+    /** @use HasFactory<InspectionItemFactory> */
     use HasFactory;
+
     use InteractsWithMedia;
 
     protected $fillable = [
@@ -56,7 +58,9 @@ class InspectionItem extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
+        // Disco explícito por la misma razón que la galería (ver Vehicle).
         $this->addMediaCollection('evidence')
+            ->useDisk(config('media-library.disk_name'))
             ->singleFile()
             ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
     }

@@ -3,6 +3,8 @@
 namespace App\Support\Media;
 
 use App\Models\InspectionItem;
+use App\Models\Revision;
+use App\Models\RevisionCheck;
 use App\Models\Vehicle;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Support\PathGenerator\PathGenerator;
@@ -49,6 +51,14 @@ class RutaPorVehiculo implements PathGenerator
             InspectionItem::class => 'vehiculos/'
                 .($this->vehiculoDe($media) ?? 'sin-vehiculo')
                 .'/inspeccion',
+
+            // Las revisiones precompra son autos ajenos: van aparte, cada una
+            // con sus fotos generales y, en una subcarpeta, las de cada punto.
+            Revision::class => "revisiones/{$media->model_id}",
+
+            RevisionCheck::class => 'revisiones/'
+                .(RevisionCheck::query()->whereKey($media->model_id)->value('revision_id') ?? 'sin-revision')
+                .'/puntos',
 
             default => "otros/{$media->getKey()}",
         };

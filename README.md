@@ -73,7 +73,10 @@ El seeder crea el usuario `admin@plussautos.cl` con contraseña `password`. **C�
 | `app/Enums` | Transmisión, combustible, carrocería, estados. Con etiquetas en español e integración con Filament |
 | `app/Models/Vehicle.php` | El modelo central. `$hidden` protege los campos internos de la serialización |
 | `app/Support/VehicleFilter.php` | Traduce los parámetros de la URL del catálogo a una consulta |
-| `app/Support/InspectionChecklist.php` | La pauta estándar de revisión, 33 puntos en 8 categorías |
+| `app/Support/InspectionChecklist.php` | La hoja de inspección del stock propio, 33 puntos en 8 categorías |
+| `app/Support/RevisionChecklist.php` | La pauta de la revisión precompra, 133 puntos en 11 secciones |
+| `app/Filament/Resources/Revisions` | Revisiones precompra: listado, alta y el asistente de toma |
+| `app/Support/RevisionReport.php` | Lo que muestra el informe, compartido por la vista web y el PDF |
 | `app/Support/VehicleSchema.php` | Datos estructurados schema.org de la ficha |
 | `app/Filament` | Panel: vehículos, hoja de inspección, leads, marcas, modelos, configuración |
 | `resources/views/components/quote-form.blade.php` | Cotizador en tres pasos, usado en la portada y en `/vende-tu-auto` |
@@ -116,6 +119,36 @@ AWS_VISIBILITY=public
 **El bucket necesita las ACL habilitadas.** En AWS eso es *Object Ownership → Bucket owner preferred*. El valor por defecto desde 2023 es *Bucket owner enforced*, que rechaza cualquier subida con ACL, y el adaptador de Flysystem siempre la envía: no hay forma de omitirla por configuración. Si prefieres gobernar el acceso con una política de bucket, pon `AWS_VISIBILITY=private` y sirve las imágenes por `AWS_URL` detrás de un CDN.
 
 Las conversiones (miniatura, card y grande, todas en WebP) se generan **en la misma petición de subida**, no en cola. Filament sube las fotos de a una, así que son tres reescalados por petición. Si algún día el servidor tiene un worker corriendo, se puede volver a `->queued()` en `Vehicle::registerMediaConversions()`.
+
+**Cada colección de fotos fija su disco** (`useDisk`). El subidor de Filament no lee `MEDIA_DISK`: si la colección no declara disco usa `FILESYSTEM_DISK`, que en producción es `local` y no es público. Así quedaron sin verse las fotos del Peugeot 2008 aunque `MEDIA_DISK=s3` estaba bien puesto.
+
+**Si `MEDIA_DISK` falta, el disco se elige solo:** `s3` cuando hay `AWS_BUCKET`, `public` cuando no. Así una variable olvidada en producción no vuelve a dejar fotos en el disco del release.
+
+### Fotos rotas
+
+```bash
+php artisan medios:verificar             # informa qué fotos no tienen archivo
+php artisan medios:verificar --reparar   # regenera conversiones faltantes si el original existe
+php artisan medios:verificar --limpiar   # borra los registros sin archivo: el auto muestra "Fotos en camino"
+```
+
+Si una foto está en el disco local y el archivo todavía existe, `medios:reubicar` la pasa a S3 antes de limpiar nada. Además la card y la galería ocultan una imagen que no carga en vez de mostrar el ícono roto.
+
+## Revisión precompra
+
+El servicio se vende en `/revision-precompra` y se toma en el panel, en **Revisiones precompra**.
+
+- **Toma.** Un asistente pensado para el celular: un paso por sección (133 puntos en 11 secciones, más escáner, fotos y conclusión), cuatro botones grandes por punto y "pendientes → correctos" para marcar de una vez lo que no tiene novedades. Cada toque y cada campo se guardan al instante y la revisión queda "en curso" en el paso donde se dejó.
+- **Fotos.** Se reducen en el navegador (1600 px, JPEG) y suben en segundo plano en una cola: aparecen al instante como miniatura y se puede seguir avanzando. Si se cae la señal, reintentan solas; la página avisa antes de cerrarse con fotos pendientes.
+- **Mediciones.** Espesor de pintura por panel, profundidad y DOT de cada neumático, batería y carga, códigos OBD y datos de la prueba en ruta.
+- **Cierre.** Recomendación en una línea, conclusión (con un botón que redacta el borrador a partir de lo marcado) y reparaciones estimadas con costo.
+- **Entrega.** Informe web en `/informe/{token}` y PDF en `/informe/{token}/pdf`, por enlace privado y sin indexar; el panel lo envía por WhatsApp. Mientras está en curso solo lo ve el equipo.
+- **Publicación.** Vinculada a un auto del stock, la ficha enlaza el informe. Marcada como ejemplo, la página del servicio muestra "Ver un informe real", sin cliente, patente ni VIN.
+- **Desde un lead.** Los leads de revisión tienen la acción "Crear revisión", que la abre con el cliente y el auto ya cargados.
+
+El PDF lo genera dompdf en PHP, sin binarios en el servidor. Las fuentes son TTF estáticas en `resources/pdf/fonts` (dompdf no lee fuentes variables) y dompdf guarda su caché en `storage/fonts`. Las fotos se embeben leídas directo del disco, así que el PDF no depende de que el bucket sea público.
+
+La pauta vive en `app/Support/RevisionChecklist.php`. Cambiarla afecta solo a las revisiones nuevas: cada revisión copia sus puntos al crearse.
 
 ## Pendientes antes de producción
 

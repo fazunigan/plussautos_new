@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
 @section('title', 'Revisión precompra · Pluss Autos')
-@section('description', 'Encontraste un auto y quieres saber cómo está de verdad antes de comprarlo. Lo revisamos con la misma pauta de '.\App\Support\InspectionChecklist::totalPoints().' puntos que aplicamos a nuestro stock y te entregamos el informe completo con fotos.')
+@section('description', 'Encontraste un auto y quieres saber cómo está de verdad antes de comprarlo. Lo revisamos en '.\App\Support\RevisionChecklist::totalPoints().' puntos, medimos la pintura panel por panel, lo escaneamos y lo probamos en ruta. Te entregamos el informe con fotos y en PDF.')
 
 @php
-    use App\Enums\InspectionCategory;
-    use App\Support\InspectionChecklist;
+    use App\Support\RevisionChecklist;
 
-    $total = InspectionChecklist::totalPoints();
+    $total = RevisionChecklist::totalPoints();
+    $hasSample ??= false;
 @endphp
 
 @section('content')
@@ -26,12 +26,17 @@
             </h1>
             <p class="anim-rise mt-6 max-w-[58ch] text-lg leading-relaxed text-white/85" style="--i: 2">
                 No importa dónde lo hayas encontrado ni a quién se lo compres. Vamos, lo revisamos
-                con la misma pauta de {{ $total }} puntos que aplicamos a nuestro propio stock y te
-                entregamos el informe completo, con fotos de cada hallazgo.
+                en {{ $total }} puntos, medimos la pintura panel por panel, lo conectamos al escáner
+                y lo manejamos. Te entregamos el informe completo, con fotos de cada hallazgo.
             </p>
             <p class="anim-rise mt-6 text-sm text-white/70" style="--i: 3">
                 Un auto usado mal comprado cuesta millones. Una revisión, una fracción de eso.
             </p>
+            @if ($hasSample)
+                <div class="anim-rise mt-8" style="--i: 4">
+                    <x-btn href="{{ route('revisions.sample') }}" variant="onDark">Ver un informe real</x-btn>
+                </div>
+            @endif
         </div>
     </section>
 
@@ -42,36 +47,34 @@
                 <section>
                     <h2 class="title-display text-2xl">Qué revisamos</h2>
                     <p class="mt-4 max-w-[60ch] leading-relaxed text-ink-muted">
-                        Las mismas ocho categorías, punto por punto. No es una mirada rápida ni una
-                        opinión: es la pauta completa, con el estado de cada punto.
+                        {{ count(RevisionChecklist::sections()) }} secciones, en el orden en que se recorre el auto.
+                        No es una mirada rápida ni una opinión: es la pauta completa, con el estado de cada punto.
                     </p>
 
-                    <div x-data="{ abierta: 'motor' }" class="mt-8 divide-y divide-border border-y border-border">
-                        @foreach (InspectionCategory::cases() as $categoria)
-                            @php $puntos = InspectionChecklist::pointsFor($categoria); @endphp
+                    <div x-data="{ abierta: 'documentacion' }" class="mt-8 divide-y divide-border border-y border-border">
+                        @foreach (RevisionChecklist::sections() as $clave => $nombre)
+                            @php $puntos = RevisionChecklist::pointsFor($clave); @endphp
                             <div>
                                 <button type="button"
-                                        @click="abierta = abierta === '{{ $categoria->value }}' ? null : '{{ $categoria->value }}'"
-                                        :aria-expanded="abierta === '{{ $categoria->value }}'"
+                                        @click="abierta = abierta === '{{ $clave }}' ? null : '{{ $clave }}'"
+                                        :aria-expanded="abierta === '{{ $clave }}'"
                                         class="flex w-full items-center justify-between gap-4 py-4 text-left">
                                     <span class="flex items-baseline gap-3">
-                                        <span class="figure-mono text-sm text-primary">
-                                            {{ str_pad((string) $categoria->order(), 2, '0', STR_PAD_LEFT) }}
-                                        </span>
-                                        <span class="font-medium">{{ $categoria->label() }}</span>
+                                        <span class="figure-mono text-sm text-primary">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                                        <span class="font-medium">{{ $nombre }}</span>
                                     </span>
                                     <span class="flex shrink-0 items-center gap-3">
                                         <span class="figure-mono text-sm text-ink-muted">{{ count($puntos) }}</span>
                                         <svg class="size-5 text-ink-muted transition-transform duration-200 ease-out-quint"
-                                             :class="abierta === '{{ $categoria->value }}' ? 'rotate-45' : ''"
+                                             :class="abierta === '{{ $clave }}' ? 'rotate-45' : ''"
                                              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                             <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
                                         </svg>
                                     </span>
                                 </button>
 
-                                <ul x-show="abierta === '{{ $categoria->value }}'" x-collapse class="pb-4">
-                                    @foreach ($puntos as $i => $punto)
+                                <ul x-show="abierta === '{{ $clave }}'" x-collapse class="grid gap-x-6 pb-4 sm:grid-cols-2">
+                                    @foreach ($puntos as $punto)
                                         <li class="flex items-center gap-3 py-1.5 text-sm text-ink-muted">
                                             <svg class="size-4 shrink-0 text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                                 <path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0L3.3 9.7a1 1 0 1 1 1.4-1.4l3.8 3.8 6.8-6.8a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/>
@@ -83,6 +86,21 @@
                             </div>
                         @endforeach
                     </div>
+
+                    <h3 class="mt-10 font-semibold">Y además, con instrumentos</h3>
+                    <ul class="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+                        @foreach ([
+                            ['Espesor de pintura', 'Panel por panel con medidor: delata repintados y masilla que a simple vista no se ven.'],
+                            ['Escáner OBD', 'Códigos de falla guardados en el computador del auto, incluso los que no encienden un testigo.'],
+                            ['Neumáticos', 'Profundidad de dibujo y fecha de fabricación de cada uno, incluido el repuesto.'],
+                            ['Batería y carga', 'Voltaje en reposo y con el motor en marcha.'],
+                        ] as [$titulo, $texto])
+                            <li>
+                                <p class="font-medium">{{ $titulo }}</p>
+                                <p class="mt-0.5 text-sm leading-relaxed text-ink-muted">{{ $texto }}</p>
+                            </li>
+                        @endforeach
+                    </ul>
                 </section>
 
                 {{-- Qué recibes --}}
@@ -91,7 +109,7 @@
 
                     <div class="mt-7 grid gap-5 sm:grid-cols-2">
                         @foreach ([
-                            ['Informe punto por punto', 'Los '.$total.' puntos con su estado: conforme, con observación o para reparar.'],
+                            ['Informe punto por punto', 'Los '.$total.' puntos con su estado: correcto, con observación o con falla. En la web y en PDF.'],
                             ['Foto de cada hallazgo', 'De cerca y sin retoque. Lo que veas en el informe es lo que tiene el auto.'],
                             ['Estado de los papeles', 'Permiso de circulación, revisión técnica, multas y número de dueños anteriores.'],
                             ['Estimación de lo que hay que reparar', 'Qué necesita atención, con qué urgencia y cuánto cuesta aproximadamente.'],
@@ -112,8 +130,8 @@
                         @foreach ([
                             ['Nos cuentas cuál es el auto', 'Marca, modelo, año y dónde está. Si tienes el enlace de la publicación, mejor todavía.'],
                             ['Coordinamos con el vendedor', 'Tú no tienes que estar. Vamos donde esté el auto en el horario que acuerden.'],
-                            ['Revisamos los '.$total.' puntos', 'Con la misma pauta de siempre, más la prueba de manejo y la revisión de los papeles.'],
-                            ['Te llega el informe', 'Dentro de las 24 horas siguientes, con fotos y con nuestra recomendación en una línea.'],
+                            ['Revisamos los '.$total.' puntos', 'Papeles, carrocería, interior, motor, bajos y prueba en ruta, con medidor de pintura y escáner.'],
+                            ['Te llega el informe', 'Por WhatsApp: un enlace con fotos ampliables y el PDF, con nuestra recomendación en una línea.'],
                         ] as $index => [$titulo, $texto])
                             <li class="flex gap-5">
                                 <span class="figure-mono shrink-0 text-sm text-primary">0{{ $index + 1 }}</span>

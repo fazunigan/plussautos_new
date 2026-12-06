@@ -1,0 +1,9 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+/*
+ * Tema propio del panel. Existe para que Tailwind compile las clases de las
+ * vistas a medida (el asistente de revisión precompra); el CSS de fábrica de
+ * Filament solo trae las clases que usan sus propios componentes.
+ */
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';

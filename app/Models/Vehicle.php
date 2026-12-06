@@ -4,16 +4,18 @@ namespace App\Models;
 
 use App\Enums\BodyType;
 use App\Enums\Fuel;
-use App\Enums\InspectionStatus;
+use App\Enums\RevisionStatus;
 use App\Enums\Traction;
 use App\Enums\Transmission;
 use App\Enums\VehicleOrigin;
 use App\Enums\VehicleStatus;
+use Database\Factories\VehicleFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -25,8 +27,9 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class Vehicle extends Model implements HasMedia
 {
-    /** @use HasFactory<\Database\Factories\VehicleFactory> */
+    /** @use HasFactory<VehicleFactory> */
     use HasFactory;
+
     use InteractsWithMedia;
     use SoftDeletes;
 
@@ -95,6 +98,19 @@ class Vehicle extends Model implements HasMedia
     public function inspectionItems(): HasMany
     {
         return $this->hasMany(InspectionItem::class)->orderBy('sort_order');
+    }
+
+    /**
+     * Revisión precompra cerrada y vinculada a este auto, la que la ficha
+     * pública enlaza.
+     *
+     * @return HasOne<Revision, $this>
+     */
+    public function publishedRevision(): HasOne
+    {
+        return $this->hasOne(Revision::class)
+            ->where('status', RevisionStatus::Completada->value)
+            ->latestOfMany('completed_at');
     }
 
     /** @return HasMany<Lead, $this> */
@@ -210,7 +226,12 @@ class Vehicle extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
+        // El disco se fija en la colección y no solo en MEDIA_DISK: el subidor
+        // de Filament toma el disco de la colección y, si no lo tiene, usa
+        // FILESYSTEM_DISK, que en producción es "local" (privado). Así quedaron
+        // inaccesibles las fotos del Peugeot 2008 (id 16).
         $this->addMediaCollection('gallery')
+            ->useDisk(config('media-library.disk_name'))
             ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
     }
 

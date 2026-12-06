@@ -4,7 +4,9 @@ namespace App\Filament\Resources\Leads\Tables;
 
 use App\Enums\LeadStatus;
 use App\Enums\LeadType;
+use App\Filament\Resources\Revisions\RevisionResource;
 use App\Models\Lead;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -70,6 +72,17 @@ class LeadsTable
                     ->multiple(),
             ])
             ->recordActions([
+                // Una solicitud de revisión precompra se convierte en revisión con
+                // el cliente y el auto ya cargados.
+                Action::make('revision')
+                    ->label(fn (Lead $record) => $record->revision ? 'Abrir revisión' : 'Crear revisión')
+                    ->icon('heroicon-o-clipboard-document-check')
+                    ->color('success')
+                    ->visible(fn (Lead $record) => $record->type === LeadType::Revision)
+                    ->url(fn (Lead $record) => $record->revision
+                        ? RevisionResource::getUrl('take', ['record' => $record->revision])
+                        : RevisionResource::getUrl('create', ['lead' => $record->id])),
+
                 EditAction::make(),
             ])
             ->toolbarActions([

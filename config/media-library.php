@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Media\RutaPorVehiculo;
 use Spatie\ImageOptimizer\Optimizers\Avifenc;
 use Spatie\ImageOptimizer\Optimizers\Cwebp;
 use Spatie\ImageOptimizer\Optimizers\Gifsicle;
@@ -23,17 +24,18 @@ use Spatie\MediaLibrary\ResponsiveImages\TinyPlaceholderGenerator\Blurred;
 use Spatie\MediaLibrary\ResponsiveImages\WidthCalculator\FileSizeOptimizedWidthCalculator;
 use Spatie\MediaLibrary\Support\FileNamer\DefaultFileNamer;
 use Spatie\MediaLibrary\Support\FileRemover\DefaultFileRemover;
-use Spatie\MediaLibrary\Support\PathGenerator\DefaultPathGenerator;
 use Spatie\MediaLibrary\Support\UrlGenerator\DefaultUrlGenerator;
 use Spatie\MediaLibraryPro\Models\TemporaryUpload;
 
 return [
 
     /*
-     * The disk on which to store added files and derived images by default. Choose
-     * one or more of the disks you've configured in config/filesystems.php.
+     * Disco de las fotos. Si hay un bucket configurado van a S3 aunque falte
+     * MEDIA_DISK. Los modelos lo fijan además en cada colección, porque el
+     * subidor de Filament no lee este valor: sin disco en la colección usa
+     * FILESYSTEM_DISK, que en producción es "local" y no es público.
      */
-    'disk_name' => env('MEDIA_DISK', 'public'),
+    'disk_name' => env('MEDIA_DISK', env('AWS_BUCKET') ? 's3' : 'public'),
 
     /*
      * The disk on which to store conversions (thumbnails, etc.) and responsive images
@@ -141,7 +143,7 @@ return [
     /*
      * The class that contains the strategy for determining a media file's path.
      */
-    'path_generator' => App\Support\Media\RutaPorVehiculo::class,
+    'path_generator' => RutaPorVehiculo::class,
 
     /*
      * The class that contains the strategy for determining how to remove files.

@@ -6,6 +6,7 @@ use App\Enums\LeadStatus;
 use App\Enums\LeadType;
 use App\Http\Requests\StoreInspectionRequest;
 use App\Models\Lead;
+use App\Models\Revision;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 
@@ -18,7 +19,11 @@ class InspectionServiceController extends Controller
 {
     public function create(): View
     {
-        return view('inspection');
+        // Si hay un informe marcado como ejemplo, la página lo enlaza: nada
+        // explica mejor el servicio que ver un informe real.
+        $hasSample = Revision::query()->completed()->where('is_sample', true)->exists();
+
+        return view('inspection', ['hasSample' => $hasSample]);
     }
 
     public function store(StoreInspectionRequest $request): RedirectResponse

@@ -14,13 +14,17 @@
 ]) }}>
     <div class="relative aspect-[4/3] overflow-hidden rounded-t-[10px] bg-surface">
         @if ($cover = $vehicle->coverUrl('card'))
+            {{-- El marcador queda debajo: si el archivo falta, la imagen se quita
+                 y la card muestra la marca en vez del ícono de imagen rota. --}}
+            <x-photo-placeholder label="Fotos en camino" class="absolute inset-0 size-full" />
             <img src="{{ $cover }}"
+                 onerror="this.remove()"
                  alt="{{ $vehicle->coverAlt() }}"
                  loading="lazy"
                  decoding="async"
                  width="600" height="450"
                  @class([
-                     'size-full object-cover transition-transform duration-500 ease-out-quint group-hover:scale-[1.04]',
+                     'relative size-full object-cover transition-transform duration-500 ease-out-quint group-hover:scale-[1.04]',
                      'opacity-60 saturate-0' => $isSold,
                  ])>
         @else
