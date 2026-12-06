@@ -47,11 +47,11 @@
                 <section>
                     <h2 class="title-display text-2xl">Qué revisamos</h2>
                     <p class="mt-4 max-w-[60ch] leading-relaxed text-ink-muted">
-                        {{ count(RevisionChecklist::sections()) }} secciones, en el orden en que se recorre el auto.
+                        {{ $total }} puntos en {{ count(RevisionChecklist::sections()) }} secciones, {{ RevisionChecklist::criticalCount() }} de ellos críticos.
                         No es una mirada rápida ni una opinión: es la pauta completa, con el estado de cada punto.
                     </p>
 
-                    <div x-data="{ abierta: 'documentacion' }" class="mt-8 divide-y divide-border border-y border-border">
+                    <div x-data="{ abierta: 'electrico' }" class="mt-8 divide-y divide-border border-y border-border">
                         @foreach (RevisionChecklist::sections() as $clave => $nombre)
                             @php $puntos = RevisionChecklist::pointsFor($clave); @endphp
                             <div>

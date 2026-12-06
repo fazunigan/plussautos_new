@@ -193,7 +193,15 @@ final class RevisionReport
 
         return $r->hasPaintReadings() || $r->hasTireReadings()
             || $r->battery_voltage !== null || $r->charging_voltage !== null
-            || $r->obd_scanned || $r->road_test_km !== null || filled($r->road_test_route);
+            || $r->obd_scanned || $this->hasRoadTest();
+    }
+
+    public function hasRoadTest(): bool
+    {
+        $r = $this->revision;
+
+        return $r->road_test_km !== null || $r->road_test_max_speed !== null
+            || filled($r->road_test_max_gear) || filled($r->road_test_route) || filled($r->road_test_surface);
     }
 
     // Imágenes

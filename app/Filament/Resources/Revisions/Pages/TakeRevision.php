@@ -112,7 +112,9 @@ class TakeRevision extends Page
             'obd_scanned' => $revision->obd_scanned,
             'road_test_km' => $revision->road_test_km,
             'road_test_max_speed' => $revision->road_test_max_speed,
+            'road_test_max_gear' => $revision->road_test_max_gear,
             'road_test_route' => $revision->road_test_route,
+            'road_test_surface' => $revision->road_test_surface,
         ];
 
         $this->codigos = array_values($revision->obd_codes ?? []);
@@ -188,13 +190,14 @@ class TakeRevision extends Page
     {
         $secciones = RevisionChecklist::sections();
 
-        // El escáner va justo después del motor: es la misma pasada bajo el capó.
+        // El escáner va justo después del sistema eléctrico, donde está el punto
+        // "Scanner" de la pauta: es la misma pasada con el equipo conectado.
         $pasos = ['datos' => 'Vehículo'];
 
         foreach ($secciones as $clave => $label) {
             $pasos[$clave] = $label;
 
-            if ($clave === 'motor') {
+            if ($clave === 'electrico') {
                 $pasos['escaner'] = 'Escáner';
             }
         }
@@ -453,7 +456,9 @@ class TakeRevision extends Page
             'obd_scanned' => (bool) ($m['obd_scanned'] ?? false),
             'road_test_km' => is_numeric($m['road_test_km'] ?? null) ? (int) $m['road_test_km'] : null,
             'road_test_max_speed' => is_numeric($m['road_test_max_speed'] ?? null) ? (int) $m['road_test_max_speed'] : null,
+            'road_test_max_gear' => filled($m['road_test_max_gear'] ?? null) ? trim($m['road_test_max_gear']) : null,
             'road_test_route' => filled($m['road_test_route'] ?? null) ? trim($m['road_test_route']) : null,
+            'road_test_surface' => filled($m['road_test_surface'] ?? null) ? trim($m['road_test_surface']) : null,
         ]);
     }
 

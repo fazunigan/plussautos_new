@@ -38,6 +38,35 @@ class RevisionTest extends TestCase
         $this->assertSame(32, strlen($revision->token));
     }
 
+    public function test_la_pauta_es_la_del_informe_de_referencia(): void
+    {
+        $revision = Revision::factory()->create();
+
+        // 152 puntos en 7 secciones, 11 críticos de garantía.
+        $this->assertSame(152, $revision->checks()->count());
+        $this->assertSame(11, $revision->checks()->where('critical', true)->count());
+        $this->assertSame(
+            ['electrico' => 6, 'motor' => 48, 'suspension' => 26, 'exterior' => 13, 'general' => 1, 'interior' => 37, 'ruta' => 21],
+            $revision->checks()->get()->countBy('section')->all(),
+        );
+        $this->assertTrue($revision->checks()->where('label', 'Ruido rodamiento de empuje')->value('critical'));
+        $this->assertFalse($revision->checks()->where('label', 'Nivel de coolant')->value('critical'));
+    }
+
+    public function test_un_punto_critico_se_destaca_en_el_informe(): void
+    {
+        $revision = Revision::factory()->completed()->create(['road_test_max_gear' => 'Cuarta', 'road_test_surface' => 'Asfalto']);
+        $revision->checks()->where('label', 'Ruido rodamiento de empuje')
+            ->update(['result' => CheckResult::Incorrecto->value, 'note' => 'Suena al pisar el embrague.']);
+
+        $this->get($revision->publicUrl())
+            ->assertOk()
+            ->assertSee('Punto crítico')
+            ->assertSee('Suena al pisar el embrague.')
+            ->assertSee('Cuarta')
+            ->assertSee('Asfalto');
+    }
+
     public function test_el_informe_en_curso_no_es_publico(): void
     {
         $revision = Revision::factory()->create();
@@ -161,14 +190,14 @@ class RevisionTest extends TestCase
     public function test_marcar_los_pendientes_de_una_seccion_como_correctos(): void
     {
         $revision = Revision::factory()->create();
-        $falla = $revision->checks()->where('section', 'frenos')->first();
+        $falla = $revision->checks()->where('section', 'suspension')->first();
         $falla->update(['result' => CheckResult::Incorrecto]);
 
         Livewire::actingAs($this->admin())
             ->test(TakeRevision::class, ['record' => $revision->getKey()])
-            ->call('marcarPendientesComoCorrectos', 'frenos');
+            ->call('marcarPendientesComoCorrectos', 'suspension');
 
-        $frenos = $revision->checks()->where('section', 'frenos')->get();
+        $frenos = $revision->checks()->where('section', 'suspension')->get();
 
         $this->assertSame(CheckResult::Incorrecto, $falla->fresh()->result);
         $this->assertSame($frenos->count() - 1, $frenos->where('result', CheckResult::Correcto)->count());
@@ -235,7 +264,7 @@ class RevisionTest extends TestCase
         $texto = RevisionSummary::draft($revision->fresh(['checks']));
 
         $this->assertStringContainsString('Requiere atención', $texto);
-        $this->assertStringContainsString('Pastillas al 15 %', $texto);
+        $this->assertStringContainsString('pastillas al 15 %', $texto);
         $this->assertStringContainsString('Observaciones', $texto);
     }
 
@@ -261,7 +290,7 @@ class RevisionTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/revisions')->assertOk();
 
-        foreach (['datos', 'carroceria', 'neumaticos', 'motor', 'escaner', 'fotos', 'cierre'] as $paso) {
+        foreach (['datos', 'electrico', 'escaner', 'motor', 'suspension', 'exterior', 'ruta', 'fotos', 'cierre'] as $paso) {
             $this->actingAs($admin)->get("/admin/revisions/{$revision->id}/tomar?paso={$paso}")->assertOk();
         }
     }

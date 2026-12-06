@@ -368,15 +368,16 @@
                         </div>
                     </td>
                 @endif
-                @if ($r->road_test_km !== null || $r->road_test_route)
+                @if ($report->hasRoadTest())
                     <td style="width: 33%;">
                         <div style="background: #F4F7FC; padding: 3mm;">
                             <p class="caps">Prueba en ruta</p>
                             <p style="margin-top: 1.5mm;">
                                 @if ($r->road_test_km !== null) <span class="mono semi">{{ $r->road_test_km }} km</span> recorridos @endif
                                 @if ($r->road_test_max_speed) · hasta <span class="mono semi">{{ $r->road_test_max_speed }} km/h</span> @endif
+                                @if ($r->road_test_max_gear) · en {{ \Illuminate\Support\Str::lower($r->road_test_max_gear) }} @endif
                             </p>
-                            @if ($r->road_test_route) <p class="small muted">{{ $r->road_test_route }}</p> @endif
+                            @if ($r->road_test_route || $r->road_test_surface) <p class="small muted">{{ collect([$r->road_test_route, $r->road_test_surface])->filter()->implode(' · ') }}</p> @endif
                         </div>
                     </td>
                 @endif
@@ -399,7 +400,7 @@
             <table>
                 <tr>
                     <td>
-                        <p class="xs muted">{{ $f->sectionLabel() }}</p>
+                        <p class="xs muted">{{ $f->sectionLabel() }}@if ($f->critical) · <span style="color: #B91C1E;" class="semi">Punto crítico</span>@endif</p>
                         <p class="semi" style="font-size: 10.5pt;">{{ $f->label }}</p>
                     </td>
                     <td style="width: 26mm; text-align: right;">
@@ -431,7 +432,8 @@
     <span class="dot" style="background: #1F8A4C;"></span> Correcto &nbsp;
     <span class="dot" style="background: #E88B23;"></span> Observación &nbsp;
     <span class="dot" style="background: #B91C1E;"></span> Falla &nbsp;
-    <span class="dot" style="background: #9AA3AF;"></span> No aplica o no revisado
+    <span class="dot" style="background: #9AA3AF;"></span> No aplica o no revisado &nbsp;
+    <span class="semi" style="color: #B91C1E;">crítico</span>: punto crítico de garantía
 </p>
 
 @foreach ($report->sections() as $s)
@@ -442,7 +444,7 @@
                 <tr>
                     @foreach ($pair as $c)
                         @php $label = $c->result === CheckResult::Pendiente ? 'No revisado' : $c->result->shortLabel(); @endphp
-                        <td style="width: 37%;">{{ $c->label }}</td>
+                        <td style="width: 37%;">{{ $c->label }}@if ($c->critical) <span class="xs semi" style="color: #B91C1E;">· crítico</span>@endif</td>
                         <td class="res" style="border-right: {{ $loop->first ? '6mm solid #fff' : '0' }};">
                             <span class="dot" style="background: {{ $c->result->hex() }};"></span>
                             <span class="xs" style="color: {{ $c->result->isFinding() ? $c->result->hex() : '#4F5661' }};">{{ $label }}</span>

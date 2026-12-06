@@ -74,7 +74,7 @@ El seeder crea el usuario `admin@plussautos.cl` con contraseña `password`. **C�
 | `app/Models/Vehicle.php` | El modelo central. `$hidden` protege los campos internos de la serialización |
 | `app/Support/VehicleFilter.php` | Traduce los parámetros de la URL del catálogo a una consulta |
 | `app/Support/InspectionChecklist.php` | La hoja de inspección del stock propio, 33 puntos en 8 categorías |
-| `app/Support/RevisionChecklist.php` | La pauta de la revisión precompra, 133 puntos en 11 secciones |
+| `app/Support/RevisionChecklist.php` | La pauta de la revisión precompra, 152 puntos en 7 secciones (11 críticos) |
 | `app/Filament/Resources/Revisions` | Revisiones precompra: listado, alta y el asistente de toma |
 | `app/Support/RevisionReport.php` | Lo que muestra el informe, compartido por la vista web y el PDF |
 | `app/Support/VehicleSchema.php` | Datos estructurados schema.org de la ficha |
@@ -138,7 +138,7 @@ Si una foto está en el disco local y el archivo todavía existe, `medios:reubic
 
 El servicio se vende en `/revision-precompra` y se toma en el panel, en **Revisiones precompra**.
 
-- **Toma.** Un asistente pensado para el celular: un paso por sección (133 puntos en 11 secciones, más escáner, fotos y conclusión), cuatro botones grandes por punto y "pendientes → correctos" para marcar de una vez lo que no tiene novedades. Cada toque y cada campo se guardan al instante y la revisión queda "en curso" en el paso donde se dejó.
+- **Toma.** Un asistente pensado para el celular: un paso por sección (152 puntos en 7 secciones, los del informe de referencia que usa el negocio, con 11 marcados como críticos de garantía; más escáner, fotos y conclusión), cuatro botones grandes por punto y "pendientes → correctos" para marcar de una vez lo que no tiene novedades. Cada toque y cada campo se guardan al instante y la revisión queda "en curso" en el paso donde se dejó.
 - **Fotos.** Se reducen en el navegador (1600 px, JPEG) y suben en segundo plano en una cola: aparecen al instante como miniatura y se puede seguir avanzando. Si se cae la señal, reintentan solas; la página avisa antes de cerrarse con fotos pendientes.
 - **Mediciones.** Espesor de pintura por panel, profundidad y DOT de cada neumático, batería y carga, códigos OBD y datos de la prueba en ruta.
 - **Cierre.** Recomendación en una línea, conclusión (con un botón que redacta el borrador a partir de lo marcado) y reparaciones estimadas con costo.

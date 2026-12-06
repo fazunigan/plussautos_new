@@ -190,6 +190,7 @@ class Revision extends Model implements HasMedia
             ->filter(fn (RevisionCheck $check) => $check->result->isFinding())
             ->sortBy(fn (RevisionCheck $check) => [
                 $check->result === CheckResult::Incorrecto ? 0 : 1,
+                $check->critical ? 0 : 1,
                 RevisionChecklist::order($check->section),
                 $check->sort_order,
             ])

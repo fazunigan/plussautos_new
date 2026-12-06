@@ -213,11 +213,11 @@
 
                 @include('filament.revisions.partials.seccion', ['checks' => $this->checksDelPaso(), 'r' => $resumen[$paso] ?? null])
 
-                @if ($paso === 'carroceria')
+                @if ($paso === 'exterior')
                     @include('filament.revisions.partials.pintura')
-                @elseif ($paso === 'neumaticos')
+                @elseif ($paso === 'suspension')
                     @include('filament.revisions.partials.neumaticos')
-                @elseif ($paso === 'motor')
+                @elseif ($paso === 'electrico')
                     @include('filament.revisions.partials.bateria')
                 @endif
             @endif

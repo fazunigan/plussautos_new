@@ -45,11 +45,11 @@ final class RevisionSummary
         $observaciones = $revision->findings()->where('result', CheckResult::Observacion);
 
         if ($fallas->isNotEmpty()) {
-            $parrafos[] = 'Requiere atención: '.self::detallar($fallas).'.';
+            $parrafos[] = "Requiere atención:\n".self::listar($fallas);
         }
 
         if ($observaciones->isNotEmpty()) {
-            $parrafos[] = 'Observaciones: '.self::detallar($observaciones).'.';
+            $parrafos[] = "Observaciones:\n".self::listar($observaciones);
         }
 
         $pintura = collect($revision->paintReadings())
@@ -80,12 +80,20 @@ final class RevisionSummary
         return implode("\n\n", array_map(fn (string $p) => preg_replace('/\.\.$/', '.', $p), $parrafos));
     }
 
-    private static function detallar($checks): string
+    /**
+     * Un hallazgo por línea: el nombre corto del punto (sin la explicación
+     * entre paréntesis de la pauta) y la nota del inspector.
+     */
+    private static function listar($checks): string
     {
         return $checks
-            ->map(fn (RevisionCheck $c) => Str::lower(Str::substr($c->label, 0, 1)).Str::substr($c->label, 1)
-                .($c->note ? ' ('.rtrim($c->note, '.').')' : ''))
-            ->implode('; ');
+            ->map(function (RevisionCheck $c) {
+                $nombre = trim(preg_replace('/\s*\(.*$/u', '', $c->label));
+                $nota = $c->note ? ': '.Str::lcfirst(rtrim($c->note, '.')) : '';
+
+                return '• '.$nombre.$nota.($c->critical ? ' (punto crítico)' : '').'.';
+            })
+            ->implode("\n");
     }
 
     /** @param list<string> $items */

@@ -3,218 +3,215 @@
 namespace App\Support;
 
 /**
- * Pauta de la revisión precompra.
+ * Pauta de la revisión precompra: 152 puntos en 7 secciones.
  *
- * Es más larga que la hoja de inspección del stock propio (InspectionChecklist)
- * porque es lo que el cliente paga: un auto ajeno, de un vendedor desconocido,
- * que hay que leer entero en una visita. Los puntos se agrupan como se recorre
- * el auto en la práctica: papeles, por fuera, por dentro, bajo el capó, por
- * debajo y en la calle. Así la toma en el celular sigue el orden físico.
+ * Son los puntos del informe de referencia que usa el negocio (formato
+ * Certifycar, revisión full), en su mismo orden, para que el inspector
+ * reconozca la pauta y el cliente pueda comparar informes. Solo se quitó el
+ * prefijo "Revisión" que llevaban todos: en el celular es ruido.
  *
- * Las mediciones (espesor de pintura, profundidad de neumáticos, batería,
- * escáner) no son puntos de esta lista: tienen campos propios en la revisión.
+ * Los marcados con "!" son puntos críticos de garantía: una falla ahí pesa
+ * más que el resto y el informe la destaca.
+ *
+ * Las mediciones (espesor de pintura, neumáticos, batería, escáner) no son
+ * puntos de esta lista: tienen campos propios en la revisión.
  */
 final class RevisionChecklist
 {
     /** @var array<string, array{label: string, intro: string, points: list<string>}> */
     private const SECTIONS = [
-        'documentacion' => [
-            'label' => 'Documentación',
-            'intro' => 'Que el auto sea el de los papeles y que los papeles estén limpios.',
+        'electrico' => [
+            'label' => 'Sistema eléctrico y electrónico',
+            'intro' => 'Escáner, partida, carga y alarma. Las lecturas de batería y alternador se anotan al final del paso.',
             'points' => [
-                'Padrón coincide con el vehículo',
-                'VIN del chasis coincide con el padrón',
-                'Número de motor coincide con el padrón',
-                'Permiso de circulación vigente',
-                'Revisión técnica y gases vigentes',
-                'SOAP vigente',
-                'Certificado de anotaciones sin prendas ni prohibiciones',
-                'Sin encargo por robo',
-                'Sin multas impagas (RMNP)',
-                'Historial de mantenciones (libro o facturas)',
-                'Campañas de llamado (recall) resueltas',
-                'Kilometraje coherente con el desgaste y el historial',
-            ],
-        ],
-        'carroceria' => [
-            'label' => 'Carrocería',
-            'intro' => 'Panel por panel, con luz rasante. Choques, repintes y descuadres.',
-            'points' => [
-                'Capó',
-                'Techo',
-                'Maleta o portalón',
-                'Puertas lado izquierdo',
-                'Puertas lado derecho',
-                'Tapabarros delanteros',
-                'Costados traseros',
-                'Parachoques delantero',
-                'Parachoques trasero',
-                'Pisaderas y zócalos',
-                'Ajuste y separación entre paneles',
-                'Diferencias de tono de pintura',
-                'Pernos de capó, tapabarros y bisagras sin manipular',
-                'Óxido o corrosión visible',
-                'Molduras, emblemas y manillas',
-            ],
-        ],
-        'vidrios_luces' => [
-            'label' => 'Vidrios y luces',
-            'intro' => 'Trizaduras, grabado de patente y todas las luces encendidas.',
-            'points' => [
-                'Parabrisas (trizaduras e impactos)',
-                'Vidrios laterales y luneta',
-                'Patente grabada en los vidrios',
-                'Plumillas y lavaparabrisas',
-                'Focos delanteros (bajas y altas)',
-                'Neblineros',
-                'Luces traseras y de freno',
-                'Intermitentes y balizas',
-                'Luces de retroceso y de patente',
-                'Espejos laterales (ajuste y abatimiento)',
-            ],
-        ],
-        'interior' => [
-            'label' => 'Interior y equipamiento',
-            'intro' => 'Todo lo que se toca, se enciende o se mueve dentro del auto.',
-            'points' => [
-                'Asientos y tapicería',
-                'Correderas y ajustes de asientos',
-                'Cinturones de seguridad',
-                'Techo interior',
-                'Alfombras y humedad en el piso',
-                'Olores (humedad, humo, quemado)',
-                'Desgaste de volante, palanca y pedales',
-                'Tablero sin testigos encendidos',
-                'Instrumentos y computador de a bordo',
-                'Testigo de airbag (SRS)',
-                'Bocina',
-                'Aire acondicionado',
-                'Calefacción y desempañador',
-                'Ventilador en todas sus velocidades',
-                'Alzavidrios',
-                'Cierre centralizado y control remoto',
-                'Radio, pantalla y parlantes',
-                'Cámara y sensores de retroceso',
-                'Tomas USB y de 12 V',
-                'Luces interiores',
-                'Sunroof',
-                'Freno de mano o de estacionamiento eléctrico',
-                'Rueda de repuesto, gata y llave de ruedas',
-                'Kit de seguridad (triángulos y chaleco)',
+                'Scanner (códigos de falla, almacenados, chequeo general a sistemas)',
+                'Fusibles',
+                'Motor de partida (varias partidas seguidas, 5 a 6)',
+                'Carga batería',
+                'Carga alternador',
+                'Funcionamiento de alarma con sonido y con cierres',
             ],
         ],
         'motor' => [
             'label' => 'Motor',
-            'intro' => 'Con el motor frío primero. Fugas, ruidos, humo y lo que dice el aceite.',
+            'intro' => 'Con el motor frío primero. Fugas, niveles, correas y ruidos.',
             'points' => [
-                'Partida en frío',
-                'Ralentí estable',
-                'Ruidos de motor (golpeteo, taqués, cadena)',
-                'Color del humo de escape',
-                'Fugas de aceite',
-                'Fugas de refrigerante',
-                'Tapa de aceite sin emulsión',
-                'Estado y nivel del aceite',
-                'Nivel de refrigerante',
+                '!Ruidos golpe valvular o taquis',
+                'Soporte motor visual y con presión',
+                '!Golpeteo en inyectores en caso de ser diésel',
+                '!Empaquetaduras (sin manipulación, motor sin abrir, juntas y pegamentos)',
+                'Posibles ruidos o anomalías en compresor de AC',
+                'Fugas de escape',
+                'Nivel de coolant',
+                'Nivel de aceite',
+                'Escape (que no tire humo negro, blanco o azul)',
+                'Nivel líquido hidráulico',
+                'Correa de dirección',
+                'Correa alternador',
                 'Nivel de líquido de frenos',
-                'Nivel de líquido de dirección',
-                'Correa de accesorios',
-                'Distribución (registro de cambio)',
-                'Mangueras y abrazaderas',
-                'Radiador y electroventilador',
-                'Soportes de motor',
-                'Filtro de aire',
-                'Turbo',
-                'Inyectores',
-                'Sistema de escape y catalítico',
-                'Batería y bornes',
-                'Cableado sin empalmes ni intervenciones',
-            ],
-        ],
-        'transmision' => [
-            'label' => 'Transmisión',
-            'intro' => 'Caja, embrague y tracción. Se confirma después en la prueba en ruta.',
-            'points' => [
-                'Cambios suaves y sin ruidos',
-                'Embrague (corte, patinaje y ruido)',
-                'Caja automática (cambios sin tirones)',
-                'Fugas de caja y diferencial',
-                'Homocinéticas y fuelles',
-                'Cardán y crucetas',
-                'Tracción 4x4 o AWD',
-                'Reductora',
-            ],
-        ],
-        'frenos' => [
-            'label' => 'Frenos',
-            'intro' => 'Discos, pastillas, líquido y cañerías, rueda por rueda.',
-            'points' => [
-                'Discos delanteros',
-                'Pastillas delanteras',
-                'Discos o tambores traseros',
-                'Pastillas o balatas traseras',
-                'Cálipers y pasadores',
-                'Flexibles y cañerías sin fugas',
-                'Pedal de freno (firmeza y recorrido)',
-                'Sistema ABS',
+                'Fuga de líquido de frenos',
+                'Fuga de líquido hidráulico',
+                'Fuga de líquido limpiaparabrisas',
+                'Correa AC',
+                '!Ruidos en distribución, si existe información de fecha y km',
+                'Tapa de aceite libre de agua',
+                '!Tapa de depósito de agua que no tenga aceite',
+                'Fugas de aceite en empaquetadura de culata',
+                'Fugas y óxido en tapa termostato',
+                'Fugas de aceite en filtro de aceite',
+                'Fugas de aceite en diferencial',
+                '!Ruidos de golpeteo de motor',
+                'Fugas de aceite en tapa de válvulas',
+                'Fugas de aceite en retén de distribución',
+                'Fugas de aceite en cárter',
+                '!Fugas de aceite en retén de cola caja de cambios',
+                'Fugas y óxido en sellos de agua de motor',
+                'Fuga en mangueras de calefacción',
+                'Fuga y óxido en tapa depósito de agua',
+                'Fuga y óxido en tapa depósito radiador',
+                'Fugas en mangueras de agua',
+                'Fugas y óxido en radiador',
+                'Fugas y óxido en carcasa termostato',
+                'Fugas y óxido en bomba de agua',
+                'Fugas de agua en radiador calefacción',
+                'Fugas de agua en mangueras de radiador',
+                '!Ruido rodamiento de empuje',
+                '!Ruidos en caja de cambios',
+                'Ruidos rodamientos varios',
+                'Ruidos de chillidos en correas',
+                'Ruidos en rodamiento de alternador',
+                'Ruidos de fuga de escape',
+                'Ruidos de bomba de agua',
+                'Ruidos en bomba de dirección hidráulica',
+                'Ruidos de fuga de aire',
             ],
         ],
         'suspension' => [
-            'label' => 'Suspensión y dirección',
-            'intro' => 'Con el auto levantado: juegos, bujes y fugas de amortiguador.',
+            'label' => 'Suspensión, tren delantero y frenos',
+            'intro' => 'Con el auto levantado: juegos, bujes, fugas y frenos rueda por rueda. La medición de cada neumático va al final del paso.',
             'points' => [
-                'Amortiguadores delanteros',
-                'Amortiguadores traseros',
-                'Espirales, resortes o paquetes de hojas',
-                'Bandejas y bujes',
-                'Rótulas',
-                'Terminales y axiales de dirección',
-                'Fuelles de cremallera',
-                'Cremallera o caja de dirección',
-                'Asistencia de dirección',
-                'Barra estabilizadora y bieletas',
-                'Rodamientos de rueda',
+                'Crucetas de cardán',
                 'Cazoletas',
+                'Desgaste de pastillas de freno',
+                'Fuga de líquido de freno por flexibles',
+                'Fuelles de caja de dirección',
+                'Bandejas',
+                'Terminales de dirección',
+                'Fuelles de homocinética',
+                'Cable sensor ABS',
+                'Pasadores de cáliper de freno delanteros',
+                'Espirales',
+                'Cardán (mover para ver que no haya juego en el muñón)',
+                'Zumbido en rodamientos de masa traseros',
+                'Paquetes de resorte (que no estén quebrados ni tengan bujes rotos)',
+                'Cardán corto cuando tiene transfer (mover que no haya juego)',
+                'Amortiguadores (humedad y rebote)',
+                'Pasadores de cáliper de freno traseros',
+                'Cables de sensores de pastillas delanteros',
+                'Bujes de bandejas',
+                'Rótulas de bandejas',
+                'Cables de sensores de pastillas traseros',
+                'Fuga de líquido de freno por niples',
+                'Discos de freno',
+                'Visual neumáticos (desgaste parejo, roturas, grietas, clavos)',
+                'Barras de torsión, sin fugas de aceite en diferencial trasero',
+                'Zumbido en rodamientos de masa delanteros',
             ],
         ],
-        'neumaticos' => [
-            'label' => 'Neumáticos y llantas',
-            'intro' => 'La profundidad y la fecha de cada neumático se anotan aparte.',
+        'exterior' => [
+            'label' => 'Exterior',
+            'intro' => 'Panel por panel, con luz rasante. El espesor de pintura se anota al final del paso.',
             'points' => [
-                'Desgaste parejo (sin desgaste por alineación)',
-                'Sin cortes, globos ni parches',
-                'Misma marca y medida por eje',
-                'Llantas sin golpes ni fisuras',
+                'Parabrisas',
+                'Latas',
+                'Apertura, cierre y cuadratura de puertas',
+                'VIN visual en chasis',
+                'Alarma',
+                'Molduras e insignias',
+                'Espejos laterales',
+                'Estado pintura',
+                'Choques',
+                'Dado de seguridad',
+                'Ópticos y focos',
+                'Antena eléctrica',
+                'Vidrios de puertas',
+            ],
+        ],
+        'general' => [
+            'label' => 'General',
+            'intro' => 'Documentación del vehículo.',
+            'points' => [
+                'Papeles al día',
+            ],
+        ],
+        'interior' => [
+            'label' => 'Interior',
+            'intro' => 'Todo lo que se toca, se enciende o se mueve dentro del auto.',
+            'points' => [
+                'Estado llaves (controles y apertura)',
+                'Arranque motor',
+                'Luces y testigos del tablero apagados',
+                'Vibración en ralentí (posibles bujías, bobina, cables)',
+                'Botiquín',
+                'Correderas asientos (manual o eléctrico)',
+                'Cinturones de seguridad',
                 'Neumático de repuesto',
-                'Llave de pernos de seguridad',
-            ],
-        ],
-        'bajos' => [
-            'label' => 'Bajos y chasis',
-            'intro' => 'Lo que el vendedor no muestra: estructura, óxido y señales de inundación.',
-            'points' => [
-                'Largueros y chasis sin reparaciones',
-                'Piso sin óxido ni perforaciones',
-                'Protecciones y cubrecárter',
-                'Sin señales de inundación',
-                'Sin soldaduras ni cortes fuera de fábrica',
-                'Estanque y cañerías de combustible',
+                'Herramientas del auto',
+                'Cámara de retroceso',
+                'Sensores de acercamiento',
+                'Eficacia freno de mano (4 a 6 dientes)',
+                'Tapices',
+                'Radio (USB, aux, CD y emisoras)',
+                'Calefacción (que caliente)',
+                'Enfriamiento AC',
+                'Estado general interior',
+                'Limpiaparabrisas',
+                'Sapitos de agua delanteros y traseros',
+                'Controles al volante',
+                'Comandos de calefacción y AC',
+                'Alzavidrios eléctricos',
+                'Espejos eléctricos laterales',
+                'Señalizadores',
+                'Luces',
+                'Cierre centralizado',
+                'Bocina',
+                'Kilometraje',
+                'Pedal de aceleración (que acelere sin fallar)',
+                'Capota eléctrica en caso de existir (cabrio)',
+                'Sunroof',
+                'Corte de embrague (muy arriba o muy abajo)',
+                'Dureza en pedal de embrague',
+                'Pedal de freno (que no se vaya a fondo)',
+                'Ruidos de embrague',
+                'Dirección (a tope, ruidos, vibración o golpes)',
+                'Estado plásticos airbag (sin cortes ni roturas)',
             ],
         ],
         'ruta' => [
-            'label' => 'Prueba en ruta',
-            'intro' => 'En calle y, si se puede, en autopista. Lo que solo aparece en movimiento.',
+            'label' => 'Revisión en ruta',
+            'intro' => 'Lo que solo aparece en movimiento. Anota primero cómo fue el recorrido.',
             'points' => [
-                'Aceleración y respuesta del motor',
-                'Cambios en marcha',
-                'Frenado recto, sin vibración ni ruidos',
-                'Dirección centrada, sin tirar hacia un lado',
-                'Sin vibraciones a velocidad',
-                'Suspensión sin ruidos en irregularidades',
-                'Sin ruidos de carrocería ni interiores',
-                'Temperatura de motor estable',
-                'Control crucero',
-                'Sin testigos durante la marcha',
+                'Alineación',
+                'Balanceo',
+                '!Caja de cambios (que pasen sin problemas, sin asperezas ni ruidos)',
+                'Embrague (que corte bien, sin ruidos de pedal o rodamiento, que no patine)',
+                'Ruidos de dirección (bomba, homocinética, terminales, rodamientos de masa)',
+                'Frenos (chillidos, raspado, crujido de balatas, zumbido, vibración, pedal esponjoso o largo)',
+                'Temperatura motor (indicador en la mitad, sin luces de alta encendidas)',
+                'Indicadores del tablero (odómetro, velocímetro, testigos, temperatura, presión de aceite, batería)',
+                'Ruidos de escape (cascabeleo catalítico, escape suelto o soporte)',
+                'Humo, en caso de que sea notorio',
+                '!Motor (pérdida de potencia, golpeteo, tirones, se chupa o tiene explosiones)',
+                'Velocidad crucero',
+                'Sonidos de carrocería',
+                'Eficacia de frenos (ABS o convencional)',
+                'Funcionamiento de turbo (que cargue bien, sin ruido ni soplido)',
+                'Cambios automáticos (según la velocidad, sin tirones al salir o bajar marchas)',
+                'Ruidos de suspensión y tren delantero',
+                'Cremallera de dirección (sin juego ni crujido)',
+                'Funcionamiento de 4WD (manual y automática)',
+                'Ruidos de crucetas, diferencial o cardán',
+                'Ruidos de correas',
             ],
         ],
     ];
@@ -242,25 +239,35 @@ final class RevisionChecklist
         return $index === false ? PHP_INT_MAX : $index;
     }
 
-    /** @return list<string> */
+    /** @return list<string> etiquetas, sin la marca de punto crítico */
     public static function pointsFor(string $section): array
     {
-        return self::SECTIONS[$section]['points'] ?? [];
+        return array_map(fn (string $p) => ltrim($p, '!'), self::SECTIONS[$section]['points'] ?? []);
     }
 
-    /** @return list<array{section: string, label: string, sort_order: int}> */
+    /** @return list<array{section: string, label: string, critical: bool, sort_order: int}> */
     public static function template(): array
     {
         $items = [];
         $order = 0;
 
         foreach (self::SECTIONS as $section => $data) {
-            foreach ($data['points'] as $label) {
-                $items[] = ['section' => $section, 'label' => $label, 'sort_order' => $order++];
+            foreach ($data['points'] as $point) {
+                $items[] = [
+                    'section' => $section,
+                    'label' => ltrim($point, '!'),
+                    'critical' => str_starts_with($point, '!'),
+                    'sort_order' => $order++,
+                ];
             }
         }
 
         return $items;
+    }
+
+    public static function criticalCount(): int
+    {
+        return collect(self::template())->where('critical', true)->count();
     }
 
     public static function totalPoints(): int

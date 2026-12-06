@@ -176,7 +176,10 @@
                             ])>
                                 <div class="flex flex-wrap items-start justify-between gap-3">
                                     <div>
-                                        <p class="text-sm text-ink-muted">{{ $f->sectionLabel() }}</p>
+                                        <p class="text-sm text-ink-muted">
+                                            {{ $f->sectionLabel() }}
+                                            @if ($f->critical) · <span class="font-semibold text-danger">Punto crítico</span> @endif
+                                        </p>
                                         <p class="text-lg font-semibold">{{ $f->label }}</p>
                                     </div>
                                     <span @class([
@@ -285,7 +288,7 @@
                             </div>
                         @endif
 
-                        @if ($r->battery_voltage !== null || $r->charging_voltage !== null || $r->road_test_km !== null || $r->road_test_route)
+                        @if ($r->battery_voltage !== null || $r->charging_voltage !== null || $report->hasRoadTest())
                             <div class="rounded-[10px] border border-border p-5">
                                 <h3 class="font-semibold">Batería y prueba en ruta</h3>
                                 <dl class="mt-3 space-y-2 text-sm">
@@ -298,8 +301,14 @@
                                     @if ($r->road_test_km !== null)
                                         <div class="flex justify-between"><dt class="text-ink-muted">Recorrido de prueba</dt><dd class="figure-mono">{{ $r->road_test_km }} km{{ $r->road_test_max_speed ? ' · '.$r->road_test_max_speed.' km/h' : '' }}</dd></div>
                                     @endif
+                                    @if ($r->road_test_max_gear)
+                                        <div class="flex justify-between"><dt class="text-ink-muted">Marcha máxima</dt><dd>{{ $r->road_test_max_gear }}</dd></div>
+                                    @endif
                                     @if ($r->road_test_route)
                                         <div class="flex justify-between"><dt class="text-ink-muted">Tipo de vía</dt><dd>{{ $r->road_test_route }}</dd></div>
+                                    @endif
+                                    @if ($r->road_test_surface)
+                                        <div class="flex justify-between"><dt class="text-ink-muted">Superficie</dt><dd>{{ $r->road_test_surface }}</dd></div>
                                     @endif
                                 </dl>
                             </div>
@@ -327,7 +336,10 @@
                             <ul x-show="abierta === '{{ $s['key'] }}'" x-collapse class="grid gap-x-10 pb-4 sm:grid-cols-2">
                                 @foreach ($s['checks'] as $c)
                                     <li class="flex items-baseline justify-between gap-4 border-b border-border/60 py-2 text-sm">
-                                        <span>{{ $c->label }}</span>
+                                        <span>
+                                            {{ $c->label }}
+                                            @if ($c->critical) <span class="ml-1 text-xs font-semibold text-danger">crítico</span> @endif
+                                        </span>
                                         <span @class([
                                             'shrink-0 font-medium',
                                             'text-[#1F8A4C]' => $c->result === CheckResult::Correcto,

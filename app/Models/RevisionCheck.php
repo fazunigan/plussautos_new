@@ -15,7 +15,7 @@ class RevisionCheck extends Model implements HasMedia
 {
     use InteractsWithMedia;
 
-    protected $fillable = ['revision_id', 'section', 'label', 'result', 'note', 'sort_order'];
+    protected $fillable = ['revision_id', 'section', 'label', 'critical', 'result', 'note', 'sort_order'];
 
     protected $touches = ['revision'];
 
@@ -23,6 +23,7 @@ class RevisionCheck extends Model implements HasMedia
     {
         return [
             'result' => CheckResult::class,
+            'critical' => 'boolean',
             'sort_order' => 'integer',
         ];
     }

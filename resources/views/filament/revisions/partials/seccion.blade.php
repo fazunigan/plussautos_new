@@ -37,7 +37,12 @@
                 'ring-2 !ring-warning-400/70': r === 'observacion',
             }">
             <div class="flex items-start justify-between gap-3">
-                <p class="pt-0.5 font-medium text-gray-950 dark:text-white">{{ $check->label }}</p>
+                <p class="pt-0.5 font-medium text-gray-950 dark:text-white">
+                    {{ $check->label }}
+                    @if ($check->critical)
+                        <span class="ml-1 inline-block rounded bg-danger-50 px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-danger-700 ring-1 ring-danger-600/20 dark:bg-danger-500/10 dark:text-danger-300">Crítico</span>
+                    @endif
+                </p>
                 <button type="button" x-show="!extra && (r === 'correcto' || r === 'na' || r === 'pendiente')" @click="extra = true"
                         class="shrink-0 text-xs font-medium text-gray-500 underline underline-offset-2">
                     Nota o foto
