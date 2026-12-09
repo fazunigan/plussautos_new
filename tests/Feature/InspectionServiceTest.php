@@ -6,6 +6,7 @@ use App\Enums\LeadStatus;
 use App\Enums\LeadType;
 use App\Models\Lead;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class InspectionServiceTest extends TestCase
@@ -18,12 +19,8 @@ class InspectionServiceTest extends TestCase
         return [
             'name' => 'Rodrigo Mellado',
             'phone' => '+56 9 8765 4321',
-            'email' => 'rodrigo@example.com',
-            't_brand' => 'Mazda',
-            't_model' => 'CX-5',
-            't_year' => 2019,
+            'auto' => 'Mazda CX-5 2019',
             't_comuna' => 'Ñuñoa',
-            't_listing_url' => 'https://www.chileautos.cl/aviso/12345',
             ...$overrides,
         ];
     }
@@ -55,29 +52,40 @@ class InspectionServiceTest extends TestCase
         $this->assertSame(LeadStatus::Nuevo, $lead->status);
         $this->assertSame('revision-precompra', $lead->source);
         $this->assertSame('Mazda', $lead->t_brand);
+        $this->assertSame('CX-5', $lead->t_model);
+        $this->assertSame(2019, $lead->t_year);
         $this->assertSame('Ñuñoa', $lead->t_comuna);
-        $this->assertSame('https://www.chileautos.cl/aviso/12345', $lead->t_listing_url);
     }
 
     public function test_exige_saber_cual_es_el_auto_y_donde_esta(): void
     {
         $this->post(route('inspection.store'), ['name' => 'Rodrigo', 'phone' => '+56987654321'])
-            ->assertSessionHasErrors(['t_brand', 't_model', 't_year', 't_comuna']);
+            ->assertSessionHasErrors(['auto', 't_comuna']);
 
         $this->assertSame(0, Lead::count());
     }
 
-    public function test_el_enlace_de_la_publicacion_es_opcional_pero_debe_ser_una_url(): void
+    /** @return array<string, array{string, ?string, ?string, ?int}> */
+    public static function autosEscritosAMano(): array
     {
-        $datos = $this->solicitudValida();
-        unset($datos['t_listing_url']);
+        return [
+            'completo' => ['Mazda CX-5 2019', 'Mazda', 'CX-5', 2019],
+            'año primero' => ['2018 Toyota Hilux SRV', 'Toyota', 'Hilux SRV', 2018],
+            'sin año' => ['Suzuki Swift', 'Suzuki', 'Swift', null],
+            'marca compuesta' => ['Land Rover Defender 2021', 'Land Rover', 'Defender', 2021],
+            'solo marca' => ['Kia', 'Kia', null, null],
+        ];
+    }
 
-        $this->post(route('inspection.store'), $datos)->assertSessionHasNoErrors();
+    #[DataProvider('autosEscritosAMano')]
+    public function test_el_auto_se_escribe_en_un_campo_y_se_guarda_separado(string $auto, ?string $marca, ?string $modelo, ?int $anio): void
+    {
+        $this->post(route('inspection.store'), $this->solicitudValida(['auto' => $auto]))->assertSessionHasNoErrors();
 
-        $this->post(route('inspection.store'), $this->solicitudValida(['t_listing_url' => 'chileautos punto cl']))
-            ->assertSessionHasErrors('t_listing_url');
-
-        $this->assertSame(1, Lead::count());
+        $lead = Lead::sole();
+        $this->assertSame($marca, $lead->t_brand);
+        $this->assertSame($modelo, $lead->t_model);
+        $this->assertSame($anio, $lead->t_year);
     }
 
     public function test_el_campo_trampa_bloquea_el_envio_automatizado(): void
@@ -107,7 +115,6 @@ class InspectionServiceTest extends TestCase
         $this->assertStringContainsString('revisión precompra', $mensaje);
         $this->assertStringContainsString('Mazda CX-5 2019', $mensaje);
         $this->assertStringContainsString('Ñuñoa', $mensaje);
-        $this->assertStringContainsString('https://www.chileautos.cl/aviso/12345', $mensaje);
         $this->assertStringContainsString('Rodrigo Mellado', $mensaje);
     }
 }

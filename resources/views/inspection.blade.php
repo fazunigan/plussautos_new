@@ -1,12 +1,11 @@
 @extends('layouts.app')
 
 @section('title', 'Revisión precompra · Pluss Autos')
-@section('description', 'Encontraste un auto y quieres saber cómo está de verdad antes de comprarlo. Lo revisamos en '.\App\Support\RevisionChecklist::totalPoints().' puntos, medimos la pintura panel por panel, lo escaneamos y lo probamos en ruta. Te entregamos el informe con fotos y en PDF.')
+@section('description', 'Encontraste un auto y quieres saber cómo está de verdad antes de comprarlo. Lo revisamos completo, medimos la pintura panel por panel, lo escaneamos y lo probamos en ruta. Te entregamos el informe con fotos y en PDF.')
 
 @php
     use App\Support\RevisionChecklist;
 
-    $total = RevisionChecklist::totalPoints();
     $hasSample ??= false;
 @endphp
 
@@ -26,7 +25,7 @@
             </h1>
             <p class="anim-rise mt-6 max-w-[58ch] text-lg leading-relaxed text-white/85" style="--i: 2">
                 No importa dónde lo hayas encontrado ni a quién se lo compres. Vamos, lo revisamos
-                en {{ $total }} puntos, medimos la pintura panel por panel, lo conectamos al escáner
+                completo, medimos la pintura panel por panel, lo conectamos al escáner
                 y lo manejamos. Te entregamos el informe completo, con fotos de cada hallazgo.
             </p>
             <p class="anim-rise mt-6 text-sm text-white/70" style="--i: 3">
@@ -47,12 +46,11 @@
                 <section>
                     <h2 class="title-display text-2xl">Qué revisamos</h2>
                     <p class="mt-4 max-w-[60ch] leading-relaxed text-ink-muted">
-                        {{ $total }} puntos en {{ count(RevisionChecklist::sections()) }} secciones, {{ RevisionChecklist::criticalCount() }} de ellos críticos.
                         No es una mirada rápida ni una opinión: es la pauta completa, con el estado de cada punto.
                     </p>
 
-                    {{-- Solo el nombre de cada sección y cuántos puntos tiene: el
-                         detalle de la pauta es del negocio y no se publica. --}}
+                    {{-- Solo el nombre de cada sección: el detalle de la pauta y
+                         cuántos puntos tiene son del negocio y no se publican. --}}
                     <ol class="mt-8 divide-y divide-border border-y border-border">
                         @foreach (RevisionChecklist::sections() as $clave => $nombre)
                             <li class="flex items-center justify-between gap-4 py-4">
@@ -60,7 +58,6 @@
                                     <span class="figure-mono text-sm text-primary">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
                                     <span class="font-medium">{{ $nombre }}</span>
                                 </span>
-                                <span class="figure-mono shrink-0 text-sm text-ink-muted">{{ trans_choice('{1} :count punto|[2,*] :count puntos', count(RevisionChecklist::pointsFor($clave))) }}</span>
                             </li>
                         @endforeach
                     </ol>
@@ -87,7 +84,7 @@
 
                     <div class="mt-7 grid gap-5 sm:grid-cols-2">
                         @foreach ([
-                            ['Informe punto por punto', 'Los '.$total.' puntos con su estado: correcto, con observación o con falla. En la web y en PDF.'],
+                            ['Informe punto por punto', 'Cada punto con su estado: correcto, con observación o con falla. En la web y en PDF.'],
                             ['Foto de cada hallazgo', 'De cerca y sin retoque. Lo que veas en el informe es lo que tiene el auto.'],
                             ['Estado de los papeles', 'Permiso de circulación, revisión técnica, multas y número de dueños anteriores.'],
                             ['Estimación de lo que hay que reparar', 'Qué necesita atención, con qué urgencia y cuánto cuesta aproximadamente.'],
@@ -108,7 +105,7 @@
                         @foreach ([
                             ['Nos cuentas cuál es el auto', 'Marca, modelo, año y dónde está. Si tienes el enlace de la publicación, mejor todavía.'],
                             ['Coordinamos con el vendedor', 'Tú no tienes que estar. Vamos donde esté el auto en el horario que acuerden.'],
-                            ['Revisamos los '.$total.' puntos', 'Papeles, carrocería, interior, motor, bajos y prueba en ruta, con medidor de pintura y escáner.'],
+                            ['Revisamos el auto completo', 'Papeles, carrocería, interior, motor, bajos y prueba en ruta, con medidor de pintura y escáner.'],
                             ['Te llega el informe', 'Por WhatsApp: un enlace con fotos ampliables y el PDF, con nuestra recomendación en una línea.'],
                         ] as $index => [$titulo, $texto])
                             <li class="flex gap-5">
@@ -137,7 +134,7 @@
                 <div class="rounded-[16px] border border-border p-6">
                     <h2 class="text-lg font-semibold">Pide la revisión</h2>
                     <p class="mt-1.5 text-sm text-ink-muted">
-                        Al enviar se abre WhatsApp con tu solicitud lista. Te confirmamos el valor y coordinamos la visita.
+                        Al enviar se abre WhatsApp con tu solicitud lista. Ahí nos puedes mandar el enlace de la publicación.
                     </p>
 
                     <form method="POST" action="{{ route('inspection.store') }}" class="mt-6 space-y-4">
@@ -152,28 +149,13 @@
                                           placeholder="+56 9 1234 5678" autocomplete="tel" />
                         </div>
 
-                        <x-form.field name="email" id="rev-email" label="Correo" type="email" optional
-                                      hint="Por acá te enviamos el informe." autocomplete="email" />
+                        {{-- Marca, modelo y año en un solo campo: se escribe como se
+                             dice ("Mazda CX-5 2019") y el servidor lo separa. --}}
+                        <x-form.field name="auto" id="rev-auto" label="¿Qué auto es?" required
+                                      placeholder="Mazda CX-5 2019" />
 
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <x-form.field name="t_brand" id="rev-brand" label="Marca" required placeholder="Mazda" />
-                            <x-form.field name="t_model" id="rev-model" label="Modelo" required placeholder="CX-5" />
-                        </div>
-
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <x-form.field name="t_year" id="rev-year" label="Año" type="number" mono required
-                                          min="1950" max="{{ date('Y') + 1 }}" />
-                            <x-form.field name="t_plate" id="rev-plate" label="Patente" optional mono />
-                        </div>
-
-                        <x-form.field name="t_comuna" id="rev-comuna" label="Comuna donde está el auto" required
+                        <x-form.field name="t_comuna" id="rev-comuna" label="Comuna donde está" required
                                       placeholder="Ñuñoa" />
-
-                        <x-form.field name="t_listing_url" id="rev-url" label="Enlace de la publicación" type="url" optional
-                                      placeholder="https://..."
-                                      hint="Si lo viste publicado en algún lado, pégalo acá." />
-
-                        <x-form.textarea name="message" id="rev-message" label="Algo que quieras contarnos" optional :rows="3" />
 
                         <x-btn type="submit" block class="px-4 py-3.5">Enviar por WhatsApp</x-btn>
 

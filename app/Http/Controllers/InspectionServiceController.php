@@ -29,7 +29,7 @@ class InspectionServiceController extends Controller
     public function store(StoreInspectionRequest $request): RedirectResponse
     {
         $lead = Lead::create([
-            ...$request->safe()->except('website'),
+            ...$request->safe()->except(['website', 'auto']),
             'type' => LeadType::Revision,
             'status' => LeadStatus::Nuevo,
             'source' => 'revision-precompra',
