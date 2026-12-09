@@ -51,41 +51,19 @@
                         No es una mirada rápida ni una opinión: es la pauta completa, con el estado de cada punto.
                     </p>
 
-                    <div x-data="{ abierta: 'electrico' }" class="mt-8 divide-y divide-border border-y border-border">
+                    {{-- Solo el nombre de cada sección y cuántos puntos tiene: el
+                         detalle de la pauta es del negocio y no se publica. --}}
+                    <ol class="mt-8 divide-y divide-border border-y border-border">
                         @foreach (RevisionChecklist::sections() as $clave => $nombre)
-                            @php $puntos = RevisionChecklist::pointsFor($clave); @endphp
-                            <div>
-                                <button type="button"
-                                        @click="abierta = abierta === '{{ $clave }}' ? null : '{{ $clave }}'"
-                                        :aria-expanded="abierta === '{{ $clave }}'"
-                                        class="flex w-full items-center justify-between gap-4 py-4 text-left">
-                                    <span class="flex items-baseline gap-3">
-                                        <span class="figure-mono text-sm text-primary">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
-                                        <span class="font-medium">{{ $nombre }}</span>
-                                    </span>
-                                    <span class="flex shrink-0 items-center gap-3">
-                                        <span class="figure-mono text-sm text-ink-muted">{{ count($puntos) }}</span>
-                                        <svg class="size-5 text-ink-muted transition-transform duration-200 ease-out-quint"
-                                             :class="abierta === '{{ $clave }}' ? 'rotate-45' : ''"
-                                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                            <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
-                                        </svg>
-                                    </span>
-                                </button>
-
-                                <ul x-show="abierta === '{{ $clave }}'" x-collapse class="grid gap-x-6 pb-4 sm:grid-cols-2">
-                                    @foreach ($puntos as $punto)
-                                        <li class="flex items-center gap-3 py-1.5 text-sm text-ink-muted">
-                                            <svg class="size-4 shrink-0 text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                                <path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0L3.3 9.7a1 1 0 1 1 1.4-1.4l3.8 3.8 6.8-6.8a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/>
-                                            </svg>
-                                            {{ $punto }}
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            </div>
+                            <li class="flex items-center justify-between gap-4 py-4">
+                                <span class="flex items-baseline gap-3">
+                                    <span class="figure-mono text-sm text-primary">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                                    <span class="font-medium">{{ $nombre }}</span>
+                                </span>
+                                <span class="figure-mono shrink-0 text-sm text-ink-muted">{{ trans_choice('{1} :count punto|[2,*] :count puntos', count(RevisionChecklist::pointsFor($clave))) }}</span>
+                            </li>
                         @endforeach
-                    </div>
+                    </ol>
 
                     <h3 class="mt-10 font-semibold">Y además, con instrumentos</h3>
                     <ul class="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">

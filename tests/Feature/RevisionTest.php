@@ -118,6 +118,16 @@ class RevisionTest extends TestCase
         $this->get(route('inspection.create'))->assertSee('Ver un informe real');
     }
 
+    public function test_la_landing_muestra_las_secciones_pero_no_los_puntos(): void
+    {
+        $this->get(route('inspection.create'))
+            ->assertOk()
+            ->assertSee('Suspensión, tren delantero y frenos')
+            ->assertSee('48 puntos')
+            ->assertDontSee('Ruido rodamiento de empuje')
+            ->assertDontSee('Tapa de aceite libre de agua');
+    }
+
     public function test_marcar_un_punto_lo_guarda_y_tocarlo_de_nuevo_lo_desmarca(): void
     {
         $revision = Revision::factory()->create();
